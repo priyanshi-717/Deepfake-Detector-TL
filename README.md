@@ -1,5 +1,7 @@
 # Deepfake Detector
 
+
+
 ## Installation
 
 Clone the repository:
@@ -61,3 +63,110 @@ AI-generated faces and deepfake videos are everywhere today. In this project, yo
 - [ ]  End-to-end face-extraction + Real/Fake classification pipeline (image + short video)
 - [ ]  Deployed Streamlit / HuggingFace Spaces web app
 - [ ]  GitHub repo with accuracy notes + 2-minute demo video
+
+
+---
+
+## Individual Project Implementation
+
+**Developer:** Saneh
+**Enrollment Number:** 25113124
+**GitHub:** saneh-gh
+**Project:** Deepfake Detection - Image and Video Analyzer
+**Status:** In Development
+
+## Project Objective
+
+To develop an intelligent deepfake detection system
+that identifies potentially manipulated images and
+videos using computer vision, deep learning,
+and transfer learning techniques.
+
+## Proposed Methodology
+
+### 1. Environment Setup
+- Python
+- Google Colab
+- Git and GitHub
+- PyTorch
+- OpenCV
+- Hugging Face
+
+### 2. Dataset Collection
+- Explore publicly available deepfake datasets.
+- Collect real and manipulated facial samples.
+- Prepare balanced evaluation datasets.
+
+### 3. Data Preprocessing
+- Extract frames from video files.
+- Detect faces using MediaPipe.
+- Crop and resize facial images.
+- Apply image normalization.
+
+### 4. Model Implementation
+- Explore pre-trained deepfake detection models.
+- Implement a suitable CNN or Vision Transformer.
+- Compare model prediction performance.
+- Apply transfer learning if required.
+
+### 5. Image Analysis
+- Upload and process facial images.
+- Identify potentially manipulated content.
+- Display Real or Fake predictions.
+- Show model confidence scores.
+
+### 6. Video Analysis
+- Extract selected frames from uploaded videos.
+- Perform face detection on individual frames.
+- Analyze frame-level predictions.
+- Generate an overall video prediction.
+
+### 7. Model Evaluation
+- Accuracy
+- Precision
+- Recall
+- F1 Score
+- Confusion Matrix
+- False Positive Rate
+
+### 8. Proposed Innovation
+- Generate visual heatmaps for supported models.
+- Compare real and fake prediction probabilities.
+- Display video manipulation scores over time.
+- Flag low-confidence predictions for manual review.
+
+### 9. Web Application
+- Develop an interactive Gradio application.
+- Support image and video uploads.
+- Display predictions and visual analysis.
+- Provide a user-friendly interface.
+
+### 10. Deployment
+- Deploy the application on Hugging Face Spaces.
+- Maintain proper GitHub documentation.
+- Prepare a two-minute project demonstration.
+
+## Project Limitations
+
+The detection system may produce incorrect
+predictions on unfamiliar or low-quality media.
+Model confidence does not guarantee authenticity.
+Results should be interpreted with caution.
+
+## Development Progress
+
+- [ ] Google Colab Setup
+- [ ] Git Installation
+- [ ] Repository Fork and Clone
+- [ ] Branch Creation
+- [ ] Git Configuration
+- [ ] Dataset Collection
+- [ ] Data Preprocessing
+- [ ] Face Detection
+- [ ] Model Implementation
+- [ ] Image Detection
+- [ ] Video Detection
+- [ ] Model Evaluation
+- [ ] Web Application
+- [ ] Deployment
+- [ ] Final Pull Request
