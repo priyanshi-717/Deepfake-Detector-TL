@@ -51,6 +51,7 @@ $required = @(
     @("scripts\benchmark_edge.py", "--child"),
     @("requirements.txt", "onnxruntime"),
     @("scripts\eval_zero_shot.py", "dev_threshold"),
+    @("scripts\calibrate_uncertain.py", "GroupKFold"),
     @(".gitignore", "*.onnx")
 )
 foreach ($c in $required) {
@@ -85,5 +86,6 @@ if ($LASTEXITCODE -ne 0) { $fail++ }
 git status -sb
 if ($fail -eq 0) { Write-Host "`nALL CHECKS PASSED - safe to push" -ForegroundColor Green }
 else { Write-Host "`n$fail problem(s) - fix before pushing" -ForegroundColor Red; exit 1 }
+
 
 

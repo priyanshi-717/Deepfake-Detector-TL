@@ -1,0 +1,8 @@
+{
+  "model": "effnet_b0_ffpp",
+  "method": "platt on logit(clip median score)",
+  "a": 0.35983748449487707,
+  "b": 0.3834267996984134,
+  "n_clips": 200,
+  "fit_on": "Celeb-DF v2 official-test subset (100 real, 100 fake); valid for similar data only"
+}
