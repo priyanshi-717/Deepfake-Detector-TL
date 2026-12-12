@@ -61,3 +61,97 @@ AI-generated faces and deepfake videos are everywhere today. In this project, yo
 - [ ]  End-to-end face-extraction + Real/Fake classification pipeline (image + short video)
 - [ ]  Deployed Streamlit / HuggingFace Spaces web app
 - [ ]  GitHub repo with accuracy notes + 2-minute demo video
+## Harsh's Project Plan – 25118031
+
+### 1. Project Objective
+
+The objective of this project is to develop an AI-powered Deepfake Detection System capable of analysing images and short videos to identify potentially manipulated facial content.
+
+The system will extract facial regions, process them using pretrained deep learning models, and classify the input as Real or Fake. It will also provide confidence scores to help users understand the model's predictions.
+
+### 2. Proposed Technology Stack
+
+- **Programming Language:** Python
+- **Image and Video Processing:** OpenCV
+- **Face Detection:** MediaPipe / MTCNN
+- **Deep Learning:** PyTorch
+- **Pretrained Models:** Hugging Face Transformers / pretrained CNN or Vision Transformer classifiers
+- **Data Processing:** NumPy and Pandas
+- **Evaluation:** Scikit-learn
+- **Frontend:** Streamlit or Gradio
+- **Development Environment:** VS Code / Google Colab
+- **Version Control:** Git and GitHub
+
+### 3. Proposed Methodology
+
+The project will be developed through the following stages:
+
+1. **Input Processing:** Accept image files and short video uploads through the application interface.
+2. **Frame Extraction:** Use OpenCV to extract selected frames from uploaded videos.
+3. **Face Detection:** Detect and crop relevant facial regions using MediaPipe or MTCNN.
+4. **Deepfake Classification:** Process the extracted faces through an appropriate pretrained deepfake classification model.
+5. **Prediction Aggregation:** Combine predictions from multiple video frames to generate an overall video-level prediction.
+6. **Result Visualisation:** Display the classification, confidence scores, and frame-level analysis through an interactive interface.
+
+### 4. Implementation Roadmap
+
+**Week 1 – Foundations and Preprocessing**
+- Learn the required Python, computer vision and deep learning concepts.
+- Set up the development environment.
+- Understand image representation and video processing.
+- Implement frame extraction and face detection.
+
+**Week 2 – Initial Detection System**
+- Explore suitable pretrained deepfake classification models.
+- Understand model architecture and inference.
+- Implement image-based Real/Fake classification.
+- Build an initial application interface.
+
+**Week 3 – Video Analysis and Evaluation**
+- Extend the pipeline to short videos.
+- Implement frame sampling and prediction aggregation.
+- Evaluate the model on an appropriate labelled dataset.
+- Analyse false positives, false negatives and model performance.
+
+**Week 4 – Application Development and Documentation**
+- Integrate the complete detection pipeline.
+- Improve the interface and error handling.
+- Prepare performance visualisations.
+- Complete documentation and project demonstration.
+
+### 5. Proposed Innovation
+
+The project aims to go beyond a simple Real/Fake classification output by incorporating frame-level prediction analysis.
+
+Planned features include:
+- Frame-wise confidence score visualisation.
+- A timeline showing prediction variations across sampled frames.
+- Video-level prediction aggregation.
+- An uncertainty indicator for low-confidence predictions.
+- Comparative evaluation of different model configurations.
+
+These features will provide users with a more informative understanding of the model's output.
+
+### 6. Evaluation Strategy
+
+The system will be evaluated using:
+- Accuracy
+- Precision
+- Recall
+- F1-score
+- Confusion matrix
+- False-positive and false-negative analysis
+
+The evaluation will use appropriately separated training and testing data, where applicable. Model performance and limitations will be documented honestly.
+
+### 7. Limitations
+
+The detector may not generalise to every deepfake generation technique or video quality. Predictions will therefore be treated as model estimates rather than definitive proof of media authenticity.
+
+### 8. Expected Outcome
+
+A functional deepfake detection application supporting image and short-video analysis, with an interactive interface, frame-level insights, model evaluation results, and proper technical documentation.
+
+### 9. Future Scope
+
+Possible future improvements include temporal video analysis, model comparison, improved generalisation, and more comprehensive detection techniques.
