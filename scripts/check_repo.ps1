@@ -46,6 +46,11 @@ $required = @(
     @("tests\test_config.py", "margin_for"),
     @("tests\test_degradations.py", "CONDITIONS"),
     @("requirements.txt", "imageio-ffmpeg"),
+    @("scripts\build_crop_cache.py", "is_calib"),
+    @("scripts\export_onnx.py", "quantize_static"),
+    @("scripts\benchmark_edge.py", "--child"),
+    @("requirements.txt", "onnxruntime"),
+    @("scripts\eval_zero_shot.py", "dev_threshold"),
     @(".gitignore", "*.onnx")
 )
 foreach ($c in $required) {
@@ -80,3 +85,5 @@ if ($LASTEXITCODE -ne 0) { $fail++ }
 git status -sb
 if ($fail -eq 0) { Write-Host "`nALL CHECKS PASSED - safe to push" -ForegroundColor Green }
 else { Write-Host "`n$fail problem(s) - fix before pushing" -ForegroundColor Red; exit 1 }
+
+

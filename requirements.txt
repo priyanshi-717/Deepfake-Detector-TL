@@ -1,5 +1,6 @@
 mediapipe
 numpy
+scipy
 psutil
 transformers
 huggingface_hub
@@ -7,6 +8,9 @@ scikit-learn
 pandas
 matplotlib
 imageio-ffmpeg
+onnx
+onnxruntime
+onnxscript
 pytest
 # torch / torchvision are installed separately (CPU build):
 #   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
