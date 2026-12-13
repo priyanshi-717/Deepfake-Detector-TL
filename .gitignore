@@ -34,3 +34,9 @@ dataset/
 # OS
 .DS_Store
 Thumbs.db
+
+# Deepfake Detection project
+output_frames/
+output_faces/
+sample_video.mp4
+*.tflite
