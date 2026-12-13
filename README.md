@@ -61,3 +61,25 @@ AI-generated faces and deepfake videos are everywhere today. In this project, yo
 - [ ]  End-to-end face-extraction + Real/Fake classification pipeline (image + short video)
 - [ ]  Deployed Streamlit / HuggingFace Spaces web app
 - [ ]  GitHub repo with accuracy notes + 2-minute demo video
+
+## Week 1: Foundations and face extraction
+
+**Implemented**
+- `src/tensor_basics.py`: how an image becomes a tensor and how a pretrained CNN classifies it
+- `src/video_utils.py`: read a video and sample evenly spaced frames
+- `src/face_extraction.py`: detect and crop faces (MediaPipe Tasks face detector, with OpenCV fallbacks; a small model downloads automatically on first use)
+- `src/run_week1.py`: end-to-end script (video -> frames -> face crops)
+
+**Libraries:** OpenCV, MediaPipe, PyTorch, torchvision, NumPy, Pillow
+
+**How to run (Google Colab)**
+
+    git clone -b <your-branch> https://github.com/<your-username>/Deepfake-Detector-TL.git
+    cd Deepfake-Detector-TL
+    pip install -r requirements.txt
+    python -m src.tensor_basics --image samples/test.jpg
+    python -m src.run_week1 --video samples/clip.mp4 --frames 10
+
+**Learnings:** images are H x W x 3 arrays; models need resized, normalised tensors
+with a batch dimension; cropping faces first lets the classifier focus on the face instead
+of the background.
