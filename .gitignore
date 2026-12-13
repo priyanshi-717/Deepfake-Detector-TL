@@ -3,11 +3,17 @@
 __pycache__/
 *.py[cod]
 *.pyo
+.pytest_cache/
+.cache/
 
 # Virtual environments
 venv/
 env/
 .venv/
+
+# Local development management
+/.development/
+/AGENTS.md
 
 # Jupyter
 .ipynb_checkpoints/
@@ -22,10 +28,18 @@ env/
 # Datasets
 data/
 dataset/
+datasets/
 *.zip
 
-# Environment variables
+# Local secrets (an example file may contain placeholders only)
 .env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+credentials.json
+service-account*.json
+*.pem
+*.key
 
 # IDE
 .vscode/

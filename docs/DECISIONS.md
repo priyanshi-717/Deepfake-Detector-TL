@@ -1,0 +1,15 @@
+# Engineering decisions
+
+These are project engineering choices. See the [club requirements](CLUB_REQUIREMENTS.md) for the original requirements, mentor instructions, and deviations awaiting confirmation.
+
+| Decision | Reason and trade-off |
+| --- | --- |
+| CPython 3.11 in a project-local `.venv` | Uses an installed interpreter matching the preferred version and isolates project packages. The system default was 3.13.3. Use the venv interpreter explicitly in commands. |
+| Headless OpenCV and NumPy | Supports array and media processing without desktop GUI dependencies. The full OpenCV wheel would enable desktop preview windows, while the planned UI runs in a browser. |
+| CPU-first setup and deferred model dependencies | Phase 0 only needs synthetic computer-vision smoke tests. Installing PyTorch and Transformers in Week 1 would follow the README sequence. Deferring them to Phase 3 limits local setup and gives checkpoint selection a chance to inform dependency choices. Mentor acceptance of the revised sequence is unconfirmed. |
+| Pinned direct dependencies in `requirements.txt` | Keeps the README's pip workflow and permits easy rebuilds. A full lockfile would fix all resolver choices, with additional maintenance. The Phase 0 report records the resolved environment. |
+| Minimal `src` package and pytest config | The import test provides a check for the future source entry point. The preprocessing subpackage starts with its first real implementation. Publishing metadata and a build backend can wait for a packaging need. |
+| Synthetic smoke tests | Exercise installed native wheels and deterministic array operations without media or model downloads. Decoder and model compatibility remain later checks. |
+| Preserve the upstream README and contribution guide | Maintains the original requirements and keeps the Phase 0 audit in dedicated docs. Refresh the README before a weekly PR. |
+
+Dependency references include [OpenCV headless wheel metadata](https://pypi.org/project/opencv-python-headless/4.12.0.88/), [NumPy 2.2.6](https://pypi.org/project/numpy/2.2.6/), and [pytest 8.4.2](https://pypi.org/project/pytest/8.4.2/). See the [Phase 0 report](phases/PHASE_00.md) for the local resolver and runtime checks.

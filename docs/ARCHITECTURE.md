@@ -1,0 +1,15 @@
+# Architecture
+
+## Implemented in Phase 0
+
+The project has one importable source package, a CPU-only development environment, and tests for import resolution, NumPy operations, and OpenCV image processing on a synthetic array. Tests run independently of models, media files, and hosting.
+
+## Planned application
+
+1. **Media input** validates and decodes an image or short video. Video processing samples frames with a bounded policy.
+2. **Face extraction** detects faces and provides crops. Unreadable media, absent faces, and multiple faces need explicit handling.
+3. **Inference** applies the selected checkpoint's input transform and returns a manipulation score. Document score meaning and threshold selection during model evaluation.
+4. **Aggregation** applies a documented rule to face or frame scores and reports the amount of evidence available for a video.
+5. **Streamlit** manages uploads and presents image or video results. Benchmark evaluation should call the same processing and inference code independently of the web interface.
+
+Detector, checkpoint, transforms, score aggregation, upload limits, and host remain open decisions. Keep the components in one local application. A service split would add overhead without a demonstrated need.
