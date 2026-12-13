@@ -430,8 +430,17 @@ class MediaPipeFaceExtractor:
         video_path: str | Path,
         num_frames: int = 16,
         max_faces_per_frame: int = 3,
+        save_frames_dir: str | Path | None = None,
+        save_faces_dir: str | Path | None = None,
     ) -> dict[str, Any]:
         """Sample up to ``num_frames`` uniformly from a video and extract faces.
+
+        Args:
+            video_path: Path to the input video file.
+            num_frames: Number of uniformly spaced frames to sample.
+            max_faces_per_frame: Maximum top-confidence faces kept per frame.
+            save_frames_dir: Optional directory to save each sampled raw frame as ``.jpg``.
+            save_faces_dir: Optional directory to save each cropped face as ``.jpg``.
 
         Returns:
             Dictionary containing:
@@ -440,6 +449,8 @@ class MediaPipeFaceExtractor:
             - ``"total_frames"``: total frame count reported or decoded
             - ``"fps"``: video frames per second (``0.0`` if unavailable)
             - ``"frames_without_faces"``: count of sampled frames with zero faces
+            - ``"saved_frame_paths"``: ``list[Path]`` of saved raw frames
+            - ``"saved_face_paths"``: ``list[Path]`` of saved face crops
         """
         if num_frames < 1:
             raise ValueError(f"num_frames must be >= 1, got {num_frames}")
@@ -455,6 +466,13 @@ class MediaPipeFaceExtractor:
             raise ValueError(f"Video path is not a file: {path}")
         if path.stat().st_size == 0:
             raise ValueError(f"Video file is empty: {path}")
+
+        frames_out_dir = Path(save_frames_dir) if save_frames_dir is not None else None
+        faces_out_dir = Path(save_faces_dir) if save_faces_dir is not None else None
+        if frames_out_dir is not None:
+            frames_out_dir.mkdir(parents=True, exist_ok=True)
+        if faces_out_dir is not None:
+            faces_out_dir.mkdir(parents=True, exist_ok=True)
 
         cap = cv2.VideoCapture(str(path))
         if not cap.isOpened():
@@ -484,11 +502,18 @@ class MediaPipeFaceExtractor:
                 frame_iter = ((idx, decoded_frames[idx]) for idx in sample_indices)
 
             all_faces: list[ExtractedFace] = []
+            saved_frame_paths: list[Path] = []
+            saved_face_paths: list[Path] = []
             sampled_frames = 0
             frames_without_faces = 0
 
             for frame_idx, bgr_frame in frame_iter:
                 sampled_frames += 1
+                if frames_out_dir is not None:
+                    frame_file = frames_out_dir / f"frame_{frame_idx:05d}.jpg"
+                    if cv2.imwrite(str(frame_file), bgr_frame):
+                        saved_frame_paths.append(frame_file)
+
                 timestamp_sec = float(frame_idx / fps) if fps > 0.0 else None
                 rgb_frame = cv2.cvtColor(bgr_frame, cv2.COLOR_BGR2RGB)
                 frame_faces = self.extract_from_rgb(
@@ -499,7 +524,17 @@ class MediaPipeFaceExtractor:
                 if not frame_faces:
                     frames_without_faces += 1
                 else:
-                    all_faces.extend(frame_faces[:max_faces_per_frame])
+                    kept_faces = frame_faces[:max_faces_per_frame]
+                    all_faces.extend(kept_faces)
+                    if faces_out_dir is not None:
+                        for face_rank, face in enumerate(kept_faces, start=1):
+                            face_file = (
+                                faces_out_dir
+                                / f"frame_{frame_idx:05d}_face_{face_rank}.jpg"
+                            )
+                            face_bgr = cv2.cvtColor(face.crop_rgb, cv2.COLOR_RGB2BGR)
+                            if cv2.imwrite(str(face_file), face_bgr):
+                                saved_face_paths.append(face_file)
 
             if sampled_frames == 0:
                 raise ValueError(f"Video contains no readable frames: {path}")
@@ -510,6 +545,8 @@ class MediaPipeFaceExtractor:
                 "total_frames": total_frames,
                 "fps": fps,
                 "frames_without_faces": frames_without_faces,
+                "saved_frame_paths": saved_frame_paths,
+                "saved_face_paths": saved_face_paths,
             }
         finally:
             cap.release()

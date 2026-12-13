@@ -375,3 +375,34 @@ def test_extract_from_video_zero_face_clip(
     assert result["total_frames"] == 6
     assert result["sampled_frames"] == 6
     assert result["frames_without_faces"] == 6
+
+
+def test_extract_from_video_saves_frames_and_faces(
+    tmp_path: Path,
+    sample_face_image_path: Path,
+    extractor: MediaPipeFaceExtractor,
+) -> None:
+    source_bgr = cv2.imread(str(sample_face_image_path), cv2.IMREAD_COLOR)
+    assert source_bgr is not None
+    face_frame = _resize_even_bgr(source_bgr, target_height=480)
+
+    video_path = _write_synthetic_mp4(
+        tmp_path / "save_outputs_6f.mp4",
+        [face_frame] * 6,
+        fps=10.0,
+    )
+    frames_dir = tmp_path / "saved_frames"
+    faces_dir = tmp_path / "saved_faces"
+
+    result = extractor.extract_from_video(
+        video_path,
+        num_frames=4,
+        save_frames_dir=frames_dir,
+        save_faces_dir=faces_dir,
+    )
+
+    assert result["sampled_frames"] == 4
+    assert len(result["saved_frame_paths"]) == 4
+    assert all(p.is_file() and p.stat().st_size > 0 for p in result["saved_frame_paths"])
+    assert len(result["saved_face_paths"]) >= 4
+    assert all(p.is_file() and p.stat().st_size > 0 for p in result["saved_face_paths"])

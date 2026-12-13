@@ -22,12 +22,12 @@ This document tracks the 4-week implementation plan, technical decisions, experi
 
 ### Deliverables
 - [x] Reproducible Colab setup notebook (`notebooks/01_face_extraction_mediapipe.ipynb`)
-- [x] Modular face-extraction utility (`src/face_extractor.py`) tested on sample real/fake images and short videos
-- [x] Initial `requirements.txt`
+- [x] Modular face-extraction utility (`src/face_extractor.py`) + unit tests (`tests/test_face_extractor.py`)
+- [x] Initial `requirements.txt`, `findings.md`, and `summary_doc_files/week1_codes_summary.docx`
 
 ### Notes / Findings
-- Switched to MediaPipe Tasks `FaceDetector` (`blaze_face_short_range.tflite` cached outside Git); `full_range` GCS path returned 404.
-- Tuned `min_detection_confidence=0.40` and `min_face_size=20` based on real-world testing (`IMG-20250106-WA0010.jpg`, FaceForensics++ `001.mp4`, and 60fps `.mkv`); see `findings.md` for details and Week 3 video speed optimization plan.
+- Switched to MediaPipe Tasks `FaceDetector` using **`blaze_face_full_range.tflite`** (from HuggingFace `litert-community/MediaPipe-FaceDetector-BlazeFace-Full-Range`, cached outside Git in `~/.cache/deepfake_detector/`) after MediaPipe's GCS `full_range_sparse` URL returned 404.
+- Tuned `min_detection_confidence=0.4` and `min_face_size=20` based on real-world testing (`IMG-20250106-WA0010.jpg`, FaceForensics++ `001.mp4`, and 60fps `.mkv`); added `save_frames_dir` / `save_faces_dir` to save extracted frames and cropped faces separately, plus an Image → PyTorch Tensor check in Colab. See `findings.md` for full details and Week 3 video speed optimization plan.
 
 ---
 
