@@ -1,0 +1,17 @@
+# Phase 1: Core Face Extraction & Testing
+mediapipe>=0.10.14
+opencv-python-headless>=4.9.0
+numpy>=1.26.0
+pillow>=10.0.0
+pytest>=8.0.0
+
+# Week 2: Transfer Learning & Model Benchmarking (extend/uncomment in Week 2)
+# torch>=2.2.0
+# torchvision>=0.17.0
+# timm>=0.9.16
+# transformers>=4.40.0
+# scikit-learn>=1.4.0
+
+# Week 3: Explainable Streamlit Web Application (extend/uncomment in Week 3)
+# streamlit>=1.35.0
+# matplotlib>=3.8.0

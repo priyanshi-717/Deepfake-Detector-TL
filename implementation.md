@@ -10,7 +10,7 @@ This document tracks the 4-week implementation plan, technical decisions, experi
 ---
 
 ## 📅 Week 1 — Environment Setup & MediaPipe Face Extraction
-**Status:** ⬜ Planned
+**Status:** ✅ Completed
 
 ### Objectives
 - Set up the Google Colab environment (GPU runtime, dependencies: `opencv-python`, `mediapipe`, `torch`, `transformers`, `timm`, etc.) and define `requirements.txt`.
@@ -21,12 +21,13 @@ This document tracks the 4-week implementation plan, technical decisions, experi
   - Configurable video frame sampling (uniform / blur-filtered frame extraction) and bounding-box margin/padding.
 
 ### Deliverables
-- [ ] Reproducible Colab setup notebook (`notebooks/01_face_extraction_mediapipe.ipynb`)
-- [ ] Modular face-extraction utility (`src/face_extractor.py`) tested on sample real/fake images and short videos
-- [ ] Initial `requirements.txt`
+- [x] Reproducible Colab setup notebook (`notebooks/01_face_extraction_mediapipe.ipynb`)
+- [x] Modular face-extraction utility (`src/face_extractor.py`) tested on sample real/fake images and short videos
+- [x] Initial `requirements.txt`
 
 ### Notes / Findings
-- *To be updated after Week 1 execution.*
+- Switched to MediaPipe Tasks `FaceDetector` (`blaze_face_short_range.tflite` cached outside Git); `full_range` GCS path returned 404.
+- Tuned `min_detection_confidence=0.40` and `min_face_size=20` based on real-world testing (`IMG-20250106-WA0010.jpg`, FaceForensics++ `001.mp4`, and 60fps `.mkv`); see `findings.md` for details and Week 3 video speed optimization plan.
 
 ---
 
