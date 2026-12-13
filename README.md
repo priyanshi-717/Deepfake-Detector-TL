@@ -1,63 +1,35 @@
-# Deepfake Detector
+﻿# Deepfake Video & Image Detection Pipeline
 
-## Installation
+A modular, locally runnable deepfake detection pipeline combining cascaded face detection, identity tracking, multi-backbone frame-level inference, and temporal aggregation.
 
-Clone the repository:
+## Methodology & Pipeline Architecture
 
-```bash
-git clone https://github.com/priyanshi-717/Deepfake-Detector-TL.git
-cd Deepfake-Detector-TL
-```
+1. **Media Ingestion & Guardrails (`src/pipeline/media.py`)**
+   - Supports video (`.mp4`, `.avi`, `.mov`) and image inputs with upfront validation for corrupt streams, minimum resolution, and duration limits.
+   - Uniformly samples frames across clips (`48` frames/clip) for predictable CPU/GPU runtime.
 
-Install dependencies:
+2. **Cascaded Face Detection & Identity Tracking (`src/pipeline/faces.py`, `src/pipeline/extract.py`, `src/pipeline/tracking.py`)**
+   - **Primary Detector:** MediaPipe BlazeFace (`y_shift = 0.08`, `margin = 0.05`) for fast close/medium-range face localization.
+   - **Fallback Detector:** OpenCV YuNet triggered only on `NO_FACE` clips via `extract_with_fallback`, with crop margins automatically scaled (`YUNET_BOX_RATIO = 0.90` in `margin_for`) to match BlazeFace's physical crop size.
+   - **Tracking:** Links detections across sampled frames and selects the primary face track to prevent identity switching in multi-face clips.
 
-```bash
-pip install -r requirements.txt
-```
+3. **Frame-Level Inference (`src/models/`)**
+   - **EfficientNet-B0 (`effnet_b0_ffpp`):** Fine-tuned on FaceForensics++ (C23), run with `normalize=False`. Verified empirical class-index inversion (`fake_idx=0` vs. documented `fake_idx=1`).
+   - **ViT-B/16 (`vit_b16_dfd_v2`):** Cross-architecture baseline evaluated under the same extraction pipeline.
 
+4. **Temporal Aggregation (`src/pipeline/aggregate.py`)**
+   - Defaults to `median` (`DEFAULT_AGGREGATOR = "median"`) across scored frames for outlier resistance with zero tunable parameters, while retaining `top-k` and `smoothed top-k` as optional modes (currently untested on partially manipulated clips).
 
+## Verified Progress (FF++ C23 Dev Subset, n = 48 clips)
 
-### 📖 Detailed Description
+- **Extraction Cascade:** `45/48` clips extracted via BlazeFace; remaining `3/48` distant outdoor `DeepFakeDetection` clips recovered by YuNet fallback (`48/48` usable).
+- **Crop-Margin Sweep (`n = 45`):** `effnet_b0_ffpp` (`fake_idx=0`) peaks at `margin = 0.05` with **AUC = 0.91 (95% bootstrap CI: [0.81, 0.99])** (`P(fake|real) = 0.034`, `P(fake|fake) = 0.635`); `vit_b16_dfd_v2` remains near chance (`AUC = 0.38`, CI `[0.21, 0.55]`).
+- **Aggregation Check:** All six tested aggregators perform within `0.90–0.92` AUC with overlapping CIs on whole-clip FF++ fakes; `median` selected as default.
 
-AI-generated faces and deepfake videos are everywhere today. In this project, you will build a **Deepfake Detection Web App** that takes an image or short video, extracts faces frame-by-frame, and predicts whether the media is **Real or AI-Manipulated**, highlighting suspicious confidence scores.
+## Roadmap
 
-**1st-Year Friendly Approach:** You do **not** need to train massive Vision Transformers from scratch! You will start by learning how face detection and pre-trained deep learning models work (using HuggingFace / PyTorch), build an end-to-end **Streamlit or Gradio web app**, and then optionally fine-tune or compare two models in Week 3.
-
-### 🎯 Pre-requisites & What You’ll Learn
-
-- **Pre-requisites:** Basic Python. Curiosity about AI & Computer Vision—all ML/PyTorch basics are covered in Week 1!
-- **What You’ll Learn:** Video/image processing with OpenCV, face cropping (MediaPipe/MTCNN), using pre-trained CNN/ViT deepfake classifiers from HuggingFace, evaluating accuracy/false positives, and deploying an interactive AI demo.
-### 📅 4-Week Roadmap (Learn + Build)
-
-- **Week 1 — Python CV & ML Foundations (Learn)**
-    - Set up Python, Google Colab (free GPU!), OpenCV, and PyTorch/HuggingFace `transformers`.
-    - Learn how images are represented as tensors and how CNNs / Vision Transformers classify images.
-    - *Milestone:* Load a sample video, extract frames, and crop faces automatically using OpenCV/MediaPipe.
-- **Week 2 — Pre-Trained Detector MVP (Core MVP)**
-    - Run an open-source pre-trained deepfake image/face classifier (from HuggingFace) on cropped faces.
-    - Build a simple **Streamlit** app where a user uploads an image and gets a Real vs. Fake confidence score.
-    - *Milestone:* Working image deepfake detector web app.
-- **Week 3 — Video Analysis & Model Comparison (Tinker Twist)**
-    - Extend the pipeline to short videos: sample N frames, run face detection + classification on each, and aggregate scores across time.
-    - Test on a small public benchmark subset (e.g., FaceForensics++ samples or Celeb-DF) and visualize where the model succeeds or fails.
-    - *Milestone:* Video-ready detector + accuracy/confusion matrix report.
-- **Week 4 — Polish, Deploy & Demo**
-    - Deploy your app to **HuggingFace Spaces** or **Streamlit Cloud** (free!).
-    - Write a clear README explaining the pipeline and record your 2-minute demo video.
-
----
-
-### 📚 Learning & Implementation Resources
-
-- **Deep Learning Basics (Beginner-Friendly):** 3Blue1Brown — Neural Networks · PyTorch 60-Minute Blitz
-- **Pre-Trained Models & Hosting:** HuggingFace Transformers Docs · Streamlit Quickstart
-- **Face Extraction:** MediaPipe Face Detector (Python)
-- **Datasets (Small Samples):** Kaggle Deepfake Detection Datasets
-
----
-
-### 📦 Deliverables
-
-- [ ]  End-to-end face-extraction + Real/Fake classification pipeline (image + short video)
-- [ ]  Deployed Streamlit / HuggingFace Spaces web app
-- [ ]  GitHub repo with accuracy notes + 2-minute demo video
+- [x] **Phase 1:** Media ingestion, BlazeFace + YuNet fallback cascade, multi-face identity tracking
+- [x] **Phase 2:** EfficientNet-B0 & ViT-B/16 wrappers, label-mapping verification, crop-margin sweep, temporal aggregation comparison
+- [ ] **Phase 3A:** Degradation stress tests (JPEG, Gaussian blur, low-light, H.264 / WhatsApp-style double compression)
+- [ ] **Phase 3B:** ONNX export, INT8 quantization, latency & memory benchmarking
+- [ ] **Phase 3C:** Zero-shot cross-dataset evaluation, calibration (ECE / reliability curves), and uncertainty banding on Celeb-DF (v2)

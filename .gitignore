@@ -1,36 +1,25 @@
-
-# Python
+.venv/
+.cache/
+models_cache/
 __pycache__/
 *.py[cod]
-*.pyo
 
-# Virtual environments
-venv/
-env/
-.venv/
-
-# Jupyter
-.ipynb_checkpoints/
-
-# Model files
-*.h5
-*.keras
-*.pth
-*.pt
-*.onnx
-
-# Datasets
-data/
-dataset/
+samples/
+outputs/
+results/
+*.mp4
+*.avi
+*.mov
+*.mkv
 *.zip
 
-# Environment variables
+*.tflite
+*.onnx
+*.pt
+*.pth
+*.bin
+*.safetensors
+
 .env
-
-# IDE
-.vscode/
-.idea/
-
-# OS
-.DS_Store
-Thumbs.db
+*.local.bak
+*.webm
