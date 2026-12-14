@@ -1,63 +1,35 @@
-# Deepfake Detector
+# Deepfake Detection Web App
 
-## Installation
+## Project Overview
 
-Clone the repository:
+This project aims to develop a Deepfake Detection Web Application that identifies whether an uploaded image or video contains authentic or AI-manipulated facial content.
 
-```bash
-git clone https://github.com/priyanshi-717/Deepfake-Detector-TL.git
-cd Deepfake-Detector-TL
-```
+The application will use computer vision and deep learning techniques to detect faces, analyse facial features, and classify the uploaded media as Real or AI-Manipulated.
 
-Install dependencies:
+## Proposed Features
 
-```bash
-pip install -r requirements.txt
-```
+- Image-based deepfake detection.
+- Video-based deepfake detection through frame extraction.
+- Automatic face detection and cropping.
+- Pre-trained deep learning model for classification.
+- Confidence score visualization.
+- Frame-wise analysis for video inputs.
 
+## Proposed Technology Stack
 
+- Python
+- OpenCV
+- PyTorch
+- HuggingFace Transformers
+- MediaPipe
+- Streamlit
 
-### 📖 Detailed Description
+## Current Status
 
-AI-generated faces and deepfake videos are everywhere today. In this project, you will build a **Deepfake Detection Web App** that takes an image or short video, extracts faces frame-by-frame, and predicts whether the media is **Real or AI-Manipulated**, highlighting suspicious confidence scores.
+Project setup and initial development planning are in progress. The methodology, model selection, implementation and evaluation strategies will be refined during development.
 
-**1st-Year Friendly Approach:** You do **not** need to train massive Vision Transformers from scratch! You will start by learning how face detection and pre-trained deep learning models work (using HuggingFace / PyTorch), build an end-to-end **Streamlit or Gradio web app**, and then optionally fine-tune or compare two models in Week 3.
+## Author
 
-### 🎯 Pre-requisites & What You’ll Learn
+Baibhaba Moharana
 
-- **Pre-requisites:** Basic Python. Curiosity about AI & Computer Vision—all ML/PyTorch basics are covered in Week 1!
-- **What You’ll Learn:** Video/image processing with OpenCV, face cropping (MediaPipe/MTCNN), using pre-trained CNN/ViT deepfake classifiers from HuggingFace, evaluating accuracy/false positives, and deploying an interactive AI demo.
-### 📅 4-Week Roadmap (Learn + Build)
-
-- **Week 1 — Python CV & ML Foundations (Learn)**
-    - Set up Python, Google Colab (free GPU!), OpenCV, and PyTorch/HuggingFace `transformers`.
-    - Learn how images are represented as tensors and how CNNs / Vision Transformers classify images.
-    - *Milestone:* Load a sample video, extract frames, and crop faces automatically using OpenCV/MediaPipe.
-- **Week 2 — Pre-Trained Detector MVP (Core MVP)**
-    - Run an open-source pre-trained deepfake image/face classifier (from HuggingFace) on cropped faces.
-    - Build a simple **Streamlit** app where a user uploads an image and gets a Real vs. Fake confidence score.
-    - *Milestone:* Working image deepfake detector web app.
-- **Week 3 — Video Analysis & Model Comparison (Tinker Twist)**
-    - Extend the pipeline to short videos: sample N frames, run face detection + classification on each, and aggregate scores across time.
-    - Test on a small public benchmark subset (e.g., FaceForensics++ samples or Celeb-DF) and visualize where the model succeeds or fails.
-    - *Milestone:* Video-ready detector + accuracy/confusion matrix report.
-- **Week 4 — Polish, Deploy & Demo**
-    - Deploy your app to **HuggingFace Spaces** or **Streamlit Cloud** (free!).
-    - Write a clear README explaining the pipeline and record your 2-minute demo video.
-
----
-
-### 📚 Learning & Implementation Resources
-
-- **Deep Learning Basics (Beginner-Friendly):** 3Blue1Brown — Neural Networks · PyTorch 60-Minute Blitz
-- **Pre-Trained Models & Hosting:** HuggingFace Transformers Docs · Streamlit Quickstart
-- **Face Extraction:** MediaPipe Face Detector (Python)
-- **Datasets (Small Samples):** Kaggle Deepfake Detection Datasets
-
----
-
-### 📦 Deliverables
-
-- [ ]  End-to-end face-extraction + Real/Fake classification pipeline (image + short video)
-- [ ]  Deployed Streamlit / HuggingFace Spaces web app
-- [ ]  GitHub repo with accuracy notes + 2-minute demo video
+GitHub: [baibhab-19](https://github.com/baibhab-19)
