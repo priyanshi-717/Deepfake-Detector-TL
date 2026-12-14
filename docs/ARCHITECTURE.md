@@ -4,6 +4,10 @@
 
 The project has one importable source package, a CPU-only development environment, and tests for import resolution, NumPy operations, and OpenCV image processing on a synthetic array. Tests run independently of models, media files, and hosting.
 
+## Implemented in Phase 1.1
+
+`src.preprocessing.image_processor` loads JPEG and PNG images from filesystem paths or encoded bytes and returns `uint8` HWC arrays with three RGB channels. Both entry points share the same signature checks, OpenCV decode path, decoded-array validation, and channel conversion. Encoded inputs are limited to 10 MiB; decoded arrays are limited to 12,000 pixels per side and 40 million pixels total. These decoded limits are checked after OpenCV decoding, so they are not a decompression-bomb defense. Grayscale is replicated into RGB; alpha is discarded without compositing. See the [Phase 1 record](phases/PHASE_01.md) for exact contracts and limitations.
+
 ## Planned application
 
 1. **Media input** validates and decodes an image or short video. Video processing samples frames with a bounded policy.
