@@ -34,3 +34,11 @@ dataset/
 # OS
 .DS_Store
 Thumbs.db
+# MediaPipe model files
+*.tflite
+
+# Generated outputs
+output_faces/
+
+# Private input videos
+input_videos/
