@@ -29,4 +29,26 @@ Post-implementation: `\.venv\Scripts\python.exe -m pytest -q` — **17 passed, 0
 
 ### Limitations
 
-JPEG and PNG support depends on the installed OpenCV build. The checks do not impose a pre-decode pixel bound, constrain decoder CPU time, or provide a hardened untrusted-media sandbox. No tests use external media, datasets, or model weights. Phase 1.2 video decoding and bounded frame sampling are pending.
+JPEG and PNG support depends on the installed OpenCV build. The checks do not impose a pre-decode pixel bound, constrain decoder CPU time, or provide a hardened untrusted-media sandbox. No tests use external media, datasets, or model weights.
+
+## Phase 1.2 — Video processing
+
+Implemented locally on December 15, 2026. External technical review and the Phase 1 revision PDF are pending.
+
+### Public API and data contract
+
+`sample_video_frames(path, num_frames=16) -> VideoSample` accepts a local `str` or `os.PathLike` path. `VideoSample.frames` is an ordered tuple of `SampledFrame(image, frame_index, timestamp_seconds)` records; images are `numpy.uint8` HWC RGB arrays. `VideoSample.metadata` is `VideoMetadata` with backend-reported frame count, FPS, width, height, estimated duration, and actual sampled count. Reported properties are not independently verified. Duration is estimated as reported frame count / FPS. Timestamps are frame index / FPS, assuming constant frame rate; variable-frame-rate presentation times are unavailable through this contract. `select_frame_indices(frame_count, num_frames)` exposes the deterministic index calculation for independent use. Invalid input, unavailable required metadata, policy violations, and decode failures raise `VideoProcessingError`.
+
+### Sampling and extraction
+
+For `K = min(F, N)` samples from reported frame count `F`, the implementation selects rounded equally spaced positions over `[0, F-1]`: for `K > 1`, `i_k = round(k(F-1)/(K-1))`, `k=0..K-1`; for one sample it selects `floor((F-1)/2)`. This includes both endpoints for at least two samples and `F >= 2`; when `N > F`, every source index is returned once. Extraction decodes sequentially from frame zero through the last selected index, retaining selected frames only. This avoids backend-specific seek inaccuracies and full-video retention, at the cost of decoding intervening frames. At most 3,600 frames are attempted. Missing target frames fail clearly. This verifies the sampled path only: unvisited trailing frames and complete container integrity are not established.
+
+### Input and resource policy
+
+Local `.mp4` and `.avi` inputs are allowed, capped at 50 MiB, 60 seconds estimated duration, 32 requested samples (default 16), 1,920 pixels on the longer side, and 2,073,600 pixels per frame. The initial AVI `RIFF`/`AVI ` and MP4 `ftyp` signatures must agree with the extension; these lightweight checks are not a complete parser or security boundary. Required OpenCV-reported FPS, integral positive frame count and dimensions must be finite and valid. The estimated duration must fit policy. Decoded frames are checked for `uint8`, three BGR channels, configured dimensions and agreement with reported dimensions, then converted to RGB. No resizing, normalization, upload-byte support, face detection or model processing is done here.
+
+OpenCV backend and codec availability vary by installation. A `finally` block releases `VideoCapture` after success and processing failures. File and sample limits bound application work and retained frames, but cannot prevent native decoder allocations, codec vulnerabilities or hangs. This is not sufficient for public untrusted uploads; decoder isolation/timeouts and upload hardening remain future app-integration work.
+
+### Verification
+
+Baseline before Phase 1.2: project environment pytest **17 passed**. Final verification on December 15 with `\.venv\Scripts\python.exe -m pytest -q`: **48 passed, 0 failed, 0 skipped**; `\.venv\Scripts\python.exe -m pip check`: no broken requirements; `git diff --check`: passed with only Git line-ending notices. Synthetic MJPEG AVI and MP4 (`mp4v`) writer/decode tests both ran and passed on the local backend. All fixtures are generated in pytest temporary directories; no external media is used. External technical review remains pending.
