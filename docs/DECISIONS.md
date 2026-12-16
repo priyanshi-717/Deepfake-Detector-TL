@@ -2,6 +2,8 @@
 
 These are project engineering choices. See the [club requirements](CLUB_REQUIREMENTS.md) for the original requirements, mentor instructions, and deviations awaiting confirmation.
 
+Phase 2 uses OpenCV YuNet 2023mar on CPU with a pinned, checksum-verified download. It uses the existing dependency and built-in NMS. Detecting at bounded resolution lowers inference work and can make small faces harder to detect. Cropping uses original pixels and a copied array per face. See the [Phase 2 record](phases/PHASE_02.md).
+
 | Decision | Reason and trade-off |
 | --- | --- |
 | CPython 3.11 in a project-local `.venv` | Uses an installed interpreter matching the preferred version and isolates project packages. The system default was 3.13.3. Use the venv interpreter explicitly in commands. |

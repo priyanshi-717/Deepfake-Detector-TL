@@ -2,6 +2,8 @@
 
 Week numbers are planning milestones. Official intermediate submission dates are unconfirmed. The final deadline is **January 10, 2027**.
 
+Revised internal targets are December 16 for computer vision foundations, December 23 for the image application, December 30 for video inference and evaluation, and January 10 for final submission. Week 1 work is ready for external technical review. See the [Phase 2 record](phases/PHASE_02.md).
+
 | Week | Phase | Planned milestone |
 | --- | --- | --- |
 | 1 | 0 | Repository audit, isolated environment, synthetic smoke tests, and handoff |

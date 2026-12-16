@@ -1,5 +1,8 @@
 """Image and media preprocessing utilities."""
 
+from .face_detector import DEFAULT_MODEL_PATH, FaceDetection, FaceDetectionError, FaceDetector
+from .face_extractor import DEFAULT_MARGIN, FaceCrop, FrameFaces, crop_faces, extract_frame_faces
+
 from .image_processor import (
     MAX_IMAGE_PIXELS,
     MAX_IMAGE_DIMENSION,
@@ -25,6 +28,15 @@ from .video_processor import (
 )
 
 __all__ = [
+    "DEFAULT_MODEL_PATH",
+    "FaceDetection",
+    "FaceDetectionError",
+    "FaceDetector",
+    "DEFAULT_MARGIN",
+    "FaceCrop",
+    "FrameFaces",
+    "crop_faces",
+    "extract_frame_faces",
     "MAX_IMAGE_PIXELS",
     "MAX_IMAGE_DIMENSION",
     "MAX_INPUT_BYTES",

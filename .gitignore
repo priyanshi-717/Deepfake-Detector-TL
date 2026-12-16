@@ -19,6 +19,8 @@ env/
 .ipynb_checkpoints/
 
 # Model files
+/models/
+/demo_outputs/
 *.h5
 *.keras
 *.pth

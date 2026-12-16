@@ -12,6 +12,10 @@ The project has one importable source package, a CPU-only development environmen
 
 `src.preprocessing.video_processor.sample_video_frames(path, num_frames=16)` returns a `VideoSample` containing ordered `SampledFrame` records and `VideoMetadata`. Each frame is RGB `uint8` HWC plus its original index and a constant-FPS-derived timestamp. Metadata names backend-reported properties explicitly; estimated duration is reported frame count / FPS. Sampling uses rounded uniform indices over the inclusive first-to-last range, with the floor midpoint for a one-frame request. Sequential decoding stops at the last target, retains only sampled images, and refuses targets requiring over 3,600 reads. See the [Phase 1 record](phases/PHASE_01.md) for limits, codec policy, assumptions and decoder safety limitations.
 
+## Implemented in Phase 2
+
+`FaceDetector.detect` runs YuNet on CPU and maps boxes to original RGB coordinates. `crop_faces` copies clipped crops, and `extract_frame_faces` preserves sampled frame indices and estimated timestamps. The CLI uses the Phase 1 loaders and writes PNG crops under a save limit. See the [Phase 2 record](phases/PHASE_02.md).
+
 ## Planned application
 
 1. **Media input** validates and decodes an image or short video. Video processing samples frames with a bounded policy.
@@ -20,4 +24,4 @@ The project has one importable source package, a CPU-only development environmen
 4. **Aggregation** applies a documented rule to face or frame scores and reports the amount of evidence available for a video.
 5. **Streamlit** manages uploads and presents image or video results. Benchmark evaluation should call the same processing and inference code independently of the web interface.
 
-Detector, checkpoint, transforms, score aggregation, upload limits, and host remain open decisions. Keep the components in one local application. A service split would add overhead without a demonstrated need.
+Classifier checkpoint, transforms, score aggregation, upload limits, and host remain open decisions. Keep the components in one local application. A service split would add overhead without a demonstrated need.

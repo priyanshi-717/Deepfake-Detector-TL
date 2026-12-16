@@ -18,7 +18,7 @@ The original [README](../README.md) defines the technical deliverables. The orig
 - **Final deliverables:** End-to-end image and short-video face extraction and Real/Fake classification, a deployed web app, a GitHub repository with accuracy notes, and the demonstration video.
 - **Confirmed final deadline:** January 10, 2027. Official intermediate deadlines remain unconfirmed.
 
-The internal Week 1 schedule is December 14 image processing, December 15 video processing, December 16 face detection, December 17 face extraction and edge cases, December 18 integration and testing, December 19 PyTorch/CNN/ViT foundations plus Colab compatibility and README preparation, and December 20 as a provisional Week 1 PR target. These are planning dates, not authorization to start a task. The CPU-first local sequence remains an engineering choice; mentor acceptance is unconfirmed.
+Revised internal targets are December 16 for Week 1 computer vision foundations, December 23 for the image application, December 30 for video inference and evaluation, and January 10 for final submission. The December 16 authorization covers Phase 2 and preparation of the first weekly PR. Official intermediate deadlines remain unconfirmed. The CPU-first local sequence remains an engineering choice.
 
 ## Mentor instructions and confirmed deadline
 
