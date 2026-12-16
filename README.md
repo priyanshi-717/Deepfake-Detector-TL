@@ -1,5 +1,27 @@
 # Deepfake Detector
 
+## Week 1 implementation
+
+The local computer vision pipeline loads JPEG/PNG images, samples RGB frames from short MP4/AVI videos, and saves detected face crops. It uses Python 3.11, NumPy, and OpenCV 4.12 with the CPU YuNet 2023mar checkpoint. Face detection scores describe detections. Real/Fake classification, evaluation, and the web app are future milestones.
+
+### Local setup and demonstration
+
+Run these commands from the repository root in PowerShell. Replace the input paths with your local files and choose fresh output directories.
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe scripts/setup_yunet.py
+.\.venv\Scripts\python.exe -m scripts.extract_faces "C:\media\portrait.jpg" demo_outputs/image
+.\.venv\Scripts\python.exe -m scripts.extract_faces "C:\media\clip.avi" demo_outputs/video --frames 8 --max-crops 16
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m pip check
+```
+
+Local verification on December 16, 2026 returned **87 passing tests** and no broken requirements. Real model checks used a blank image and a public domain NASA portrait. The CLI saved one image crop and sampled three frames from a synthetic video, saving two of three detections under the requested cap. The video timestamps are estimates based on reported FPS. See the [Phase 2 record](docs/phases/PHASE_02.md) for provenance, optional smoke test fixtures, and limits.
+
+The next milestone is pretrained classifier research after external review and authorization. Follow the existing [contribution guide](Contributing.md) for submissions.
+
 ## Installation
 
 Clone the repository:
