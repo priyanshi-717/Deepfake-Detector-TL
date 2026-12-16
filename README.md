@@ -61,3 +61,28 @@ AI-generated faces and deepfake videos are everywhere today. In this project, yo
 - [ ]  End-to-end face-extraction + Real/Fake classification pipeline (image + short video)
 - [ ]  Deployed Streamlit / HuggingFace Spaces web app
 - [ ]  GitHub repo with accuracy notes + 2-minute demo video
+
+## Individual Project Contribution
+
+### Objective
+Develop an independent Deepfake Detection System capable of identifying manipulated and authentic images/videos using Computer Vision and Deep Learning.
+
+### Proposed Methodology
+
+1. Extract frames from input videos using OpenCV.
+2. Detect faces in extracted frames using MediaPipe.
+3. Crop and preprocess detected facial regions.
+4. Convert images into tensors for deep learning.
+5. Explore CNN-based architectures and Vision Transformers for classification.
+6. Classify input content as REAL or FAKE.
+7. Evaluate the model using Accuracy, Precision, Recall and F1-score.
+
+### Technologies
+- Python
+- OpenCV
+- PyTorch
+- NumPy
+- MediaPipe
+- Google Colab
+
+
