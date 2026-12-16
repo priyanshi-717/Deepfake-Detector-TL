@@ -85,4 +85,4 @@ Develop an independent Deepfake Detection System capable of identifying manipula
 - MediaPipe
 - Google Colab
 
-*Note: This is a preliminary methodology and may be refined during implementation.*
+
