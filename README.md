@@ -61,3 +61,10 @@ AI-generated faces and deepfake videos are everywhere today. In this project, yo
 - [ ]  End-to-end face-extraction + Real/Fake classification pipeline (image + short video)
 - [ ]  Deployed Streamlit / HuggingFace Spaces web app
 - [ ]  GitHub repo with accuracy notes + 2-minute demo video
+
+**Proposed Approach...**
+Here, I will develop a AI based deepfake detection Model to analyse images and videos.
+
+**For a image detection:** i will select an image then detect and crop the face and while using the pertained deepfake classifier model , it will predict whether the face is **REAL** or **FAKE**.
+
+**For a video detection:** A short video will be uploaded. we then extract the selected frame from the video follwed by detection and cropping of face . further a pertained deepfake detection classifier is used to predict whether its **REAL** or **FAKE**. Here, predictions from multiple frame would be combined to generate an overall result.
