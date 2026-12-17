@@ -1,0 +1,16 @@
+# App / inference runtime (Streamlit Community Cloud installs from this file).
+# The extra index serves CPU-only PyTorch builds (2.15.0+cpu ranks above the CUDA wheel of the
+# same version), which keeps the install small; CUDA is not needed for inference here.
+--extra-index-url https://download.pytorch.org/whl/cpu
+streamlit==1.68.0
+torch==2.15.0
+torchvision==0.29.2
+timm==1.0.32
+transformers==5.27.1
+safetensors==0.8.0
+huggingface_hub==2.7.0
+opencv-python-headless==4.14.0.94
+numpy==2.5.5
+pillow==13.0.0
+pandas==3.1.2
+plotly==7.2.0
