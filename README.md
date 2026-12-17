@@ -61,3 +61,12 @@ AI-generated faces and deepfake videos are everywhere today. In this project, yo
 - [ ]  End-to-end face-extraction + Real/Fake classification pipeline (image + short video)
 - [ ]  Deployed Streamlit / HuggingFace Spaces web app
 - [ ]  GitHub repo with accuracy notes + 2-minute demo video
+---
+
+Current Development Status
+
+The project is currently in its initial learning and development phase.
+
+The initial focus is on understanding Python, OpenCV, image and video processing, face detection, and the use of pre-trained deep learning models.
+
+Implementation will proceed according to the proposed four-week roadmap.
