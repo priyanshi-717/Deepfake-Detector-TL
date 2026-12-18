@@ -1,0 +1,6 @@
+Libraries Used 
+-> opencv-python
+-> mtcnn
+-> transformers
+-> Pillow(PIL)
+-> numpy
