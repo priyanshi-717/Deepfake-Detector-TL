@@ -1,36 +1,15 @@
-
-# Python
-__pycache__/
-*.py[cod]
-*.pyo
-
-# Virtual environments
-venv/
-env/
 .venv/
-
-# Jupyter
+__pycache__/
+*.pyc
 .ipynb_checkpoints/
-
-# Model files
-*.h5
-*.keras
-*.pth
-*.pt
-*.onnx
-
-# Datasets
 data/
-dataset/
-*.zip
-
-# Environment variables
+weights/*
+!weights/blaze_face_full_range.tflite
+scratch/
+*.pt
+*.pth
+*.mp4
+*.avi
+*.mp3
+*.wav
 .env
-
-# IDE
-.vscode/
-.idea/
-
-# OS
-.DS_Store
-Thumbs.db
