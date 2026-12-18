@@ -34,3 +34,9 @@ dataset/
 # OS
 .DS_Store
 Thumbs.db
+
+# Project-specific
+.venv/
+data/
+outputs/frames/
+.DS_Store
