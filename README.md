@@ -1,63 +1,69 @@
-# Deepfake Detector
+ # Deepfake Detector
 
-## Installation
+An AI-powered deepfake detection web application designed to identify potentially manipulated images and videos using Computer Vision and Deep Learning.
 
-Clone the repository:
+## Project Overview
 
-```bash
-git clone https://github.com/priyanshi-717/Deepfake-Detector-TL.git
-cd Deepfake-Detector-TL
-```
+The increasing accessibility of generative AI has made it easier to create realistic synthetic images and manipulated videos. Identifying such content has become an important challenge.
 
-Install dependencies:
+This project aims to develop an interactive application that analyzes uploaded images and short videos, detects human faces, and uses pretrained deep learning models to classify the extracted faces as **Real** or **Fake**.
 
-```bash
-pip install -r requirements.txt
-```
+The project follows a beginner-friendly approach, focusing on understanding and implementing an end-to-end deepfake detection pipeline without training large models from scratch.
+
+## Objectives
+
+- Detect and extract faces from images and video frames.
+- Explore pretrained deepfake detection models.
+- Classify facial images as Real or Fake.
+- Analyze videos by sampling frames and aggregating predictions.
+- Display prediction results and confidence scores through a web interface.
+- Evaluate model performance using appropriate classification metrics.
+
+## Planned Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Core programming language |
+| PyTorch | Deep learning framework |
+| Hugging Face | Pretrained model integration |
+| OpenCV | Image and video processing |
+| MediaPipe / MTCNN | Face detection |
+| Streamlit | Interactive web application |
+| Git and GitHub | Version control and collaboration |
+
+## Planned Workflow
+
+1. **Media Input:** Accept an image or short video from the user.
+2. **Face Detection:** Identify faces in images and sampled video frames.
+3. **Preprocessing:** Crop and prepare detected faces for model inference.
+4. **Classification:** Pass the processed faces through a pretrained deepfake detection model.
+5. **Prediction:** Generate Real/Fake predictions and confidence scores.
+6. **Video Analysis:** Aggregate predictions across sampled frames.
+7. **Visualization:** Display the analysis results through an interactive web application.
 
 
+## Current Project Status
 
-### 📖 Detailed Description
+**Initial development and environment setup.**
 
-AI-generated faces and deepfake videos are everywhere today. In this project, you will build a **Deepfake Detection Web App** that takes an image or short video, extracts faces frame-by-frame, and predicts whether the media is **Real or AI-Manipulated**, highlighting suspicious confidence scores.
+The implementation, model integration, evaluation and deployment are planned development milestones.
 
-**1st-Year Friendly Approach:** You do **not** need to train massive Vision Transformers from scratch! You will start by learning how face detection and pre-trained deep learning models work (using HuggingFace / PyTorch), build an end-to-end **Streamlit or Gradio web app**, and then optionally fine-tune or compare two models in Week 3.
+## Expected Deliverables
 
-### 🎯 Pre-requisites & What You’ll Learn
+- Image and video face-extraction pipeline.
+- Real/Fake classification system.
+- Interactive web application.
+- Model evaluation and accuracy report.
+- Project documentation and demonstration video.
 
-- **Pre-requisites:** Basic Python. Curiosity about AI & Computer Vision—all ML/PyTorch basics are covered in Week 1!
-- **What You’ll Learn:** Video/image processing with OpenCV, face cropping (MediaPipe/MTCNN), using pre-trained CNN/ViT deepfake classifiers from HuggingFace, evaluating accuracy/false positives, and deploying an interactive AI demo.
-### 📅 4-Week Roadmap (Learn + Build)
+## Limitations
 
-- **Week 1 — Python CV & ML Foundations (Learn)**
-    - Set up Python, Google Colab (free GPU!), OpenCV, and PyTorch/HuggingFace `transformers`.
-    - Learn how images are represented as tensors and how CNNs / Vision Transformers classify images.
-    - *Milestone:* Load a sample video, extract frames, and crop faces automatically using OpenCV/MediaPipe.
-- **Week 2 — Pre-Trained Detector MVP (Core MVP)**
-    - Run an open-source pre-trained deepfake image/face classifier (from HuggingFace) on cropped faces.
-    - Build a simple **Streamlit** app where a user uploads an image and gets a Real vs. Fake confidence score.
-    - *Milestone:* Working image deepfake detector web app.
-- **Week 3 — Video Analysis & Model Comparison (Tinker Twist)**
-    - Extend the pipeline to short videos: sample N frames, run face detection + classification on each, and aggregate scores across time.
-    - Test on a small public benchmark subset (e.g., FaceForensics++ samples or Celeb-DF) and visualize where the model succeeds or fails.
-    - *Milestone:* Video-ready detector + accuracy/confusion matrix report.
-- **Week 4 — Polish, Deploy & Demo**
-    - Deploy your app to **HuggingFace Spaces** or **Streamlit Cloud** (free!).
-    - Write a clear README explaining the pipeline and record your 2-minute demo video.
+Predictions from deep learning models are not definitive proof of media authenticity. Model performance can vary depending on image quality, manipulation techniques and the datasets used during evaluation.
 
----
+This project is intended for educational and experimental purposes.
 
-### 📚 Learning & Implementation Resources
+## Acknowledgements
 
-- **Deep Learning Basics (Beginner-Friendly):** 3Blue1Brown — Neural Networks · PyTorch 60-Minute Blitz
-- **Pre-Trained Models & Hosting:** HuggingFace Transformers Docs · Streamlit Quickstart
-- **Face Extraction:** MediaPipe Face Detector (Python)
-- **Datasets (Small Samples):** Kaggle Deepfake Detection Datasets
+Developed as part of the Tinkering Lab project.
 
----
-
-### 📦 Deliverables
-
-- [ ]  End-to-end face-extraction + Real/Fake classification pipeline (image + short video)
-- [ ]  Deployed Streamlit / HuggingFace Spaces web app
-- [ ]  GitHub repo with accuracy notes + 2-minute demo video
+Original repository: https://github.com/priyanshi-717/Deepfake-Detector-TL
