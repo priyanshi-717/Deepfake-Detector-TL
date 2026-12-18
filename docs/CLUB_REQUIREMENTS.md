@@ -31,12 +31,12 @@ Revised internal targets are December 16 for Week 1 computer vision foundations,
 
 ## Project engineering choices
 
-- Phase 0 uses a local CPU-first Python environment and defers installation of PyTorch and Transformers to model research in Phase 3. The Week 1 media and face-processing milestone remains in the project roadmap.
+- Phase 0 used a local CPU-first Python environment with preprocessing dependencies. December 18 Batch B adds the optional [Week 1 local ML setup](WEEK_1_ML_SETUP.md). The Week 1 media and face-processing milestone remains in the project roadmap.
 - The README permits Streamlit or Gradio in its overview and calls for Streamlit in the Week 2 MVP. The project selects Streamlit.
 
 ## Unconfirmed requirements and deviations
 
-- The README's Week 1 setup names Colab, PyTorch, and Transformers. The local Phase 0 setup and later dependency installation depart from that sequence. Mentor acceptance of this deviation is unconfirmed.
+- The [Week 1 Colab CPU demonstration](COLAB_WEEK_1.md) was independently reviewed. Personal revision study remains pending. Mentor acceptance of the local CPU-first sequence and PR #55 remains unconfirmed.
 - MediaPipe, MTCNN, model checkpoints, benchmark subsets, and free hosting providers mentioned in the README are starting points. Selection and feasibility checks belong to their respective phases.
 
 Evaluation criteria are completeness, implementation, innovation, understanding and authenticity, and proper documentation.

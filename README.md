@@ -20,6 +20,8 @@ py -3.11 -m venv .venv
 
 Local verification on December 16, 2026 returned **87 passing tests** and no broken requirements. Real model checks used a blank image and a public domain NASA portrait. The CLI saved one image crop and sampled three frames from a synthetic video, saving two of three detections under the requested cap. The video timestamps are estimates based on reported FPS. See the [Phase 2 record](docs/phases/PHASE_02.md) for provenance, optional smoke test fixtures, and limits.
 
+For optional Windows ML smoke tests and the reviewed Colab CPU demonstration, see the [local ML setup](docs/WEEK_1_ML_SETUP.md) and [Colab guide](docs/COLAB_WEEK_1.md).
+
 The next milestone is pretrained classifier research after external review and authorization. Follow the existing [contribution guide](Contributing.md) for submissions.
 
 ## Installation
