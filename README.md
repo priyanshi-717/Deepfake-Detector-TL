@@ -61,3 +61,28 @@ AI-generated faces and deepfake videos are everywhere today. In this project, yo
 - [ ]  End-to-end face-extraction + Real/Fake classification pipeline (image + short video)
 - [ ]  Deployed Streamlit / HuggingFace Spaces web app
 - [ ]  GitHub repo with accuracy notes + 2-minute demo video
+
+---
+
+## Week 1 Implementation — CV Foundations & Face Extraction
+
+### Overview
+Built the end-to-end computer vision preprocessing pipeline (`week1/week1_pipeline.ipynb`):
+
+`Input Video → Frame Extraction (1 FPS) → MediaPipe Face Detection → Bounding Box Visualization → Cropped Face Storage`
+
+### Key Components
+1. **Image & Tensor Foundations:** Loaded images with OpenCV, converted color spaces (`BGR` to `RGB`), resized images to `224×224`, performed center cropping, and converted NumPy arrays into normalized PyTorch tensors (`[3, 224, 224]`).
+2. **Video Frame Extraction:** Used `cv2.VideoCapture` to read video FPS/frame counts and extract frames at a 1-second interval into `data/extracted_frames/`.
+3. **Face Detection & Cropping:** Used MediaPipe's `FaceDetector` (`blaze_face_short_range`) to detect facial bounding boxes, clamp coordinates safely within image bounds, skip frames with zero detections, save annotated previews, and export cropped faces to `data/cropped_faces/`.
+
+### Libraries Used
+- **OpenCV (`cv2`):** Image I/O, BGR↔RGB conversion, resizing, video decoding, and bounding-box drawing.
+- **MediaPipe (`mediapipe`):** Real-time face detection (`BlazeFace`).
+- **PyTorch (`torch`):** Converting image arrays into normalized `(C, H, W)` tensors.
+- **NumPy & Matplotlib:** Array slicing/cropping and visual verification.
+
+### How to Run
+1. Open `week1/week1_pipeline.ipynb` in Google Colab.
+2. Upload a sample `.mp4` video to Colab session storage and update `video_path` in Cell 3 if needed.
+3. Run all cells sequentially (`Runtime → Run all`) to generate extracted frames, annotated bounding-box previews, and cropped face images.
