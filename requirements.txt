@@ -1,0 +1,22 @@
+
+# Week 1 - Deepfake Detection
+# Development environment: Python 3.13.0
+
+# PyTorch CPU package index
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+# Numerical computing
+numpy==2.5.5
+
+# Computer vision
+opencv-contrib-python==5.1.0.95
+
+# Deep learning
+torch==2.15.0+cpu
+torchvision==0.29.2+cpu
+
+# Face detection
+mediapipe==1.4.0
+
+# Visualization
+matplotlib==3.11.2
