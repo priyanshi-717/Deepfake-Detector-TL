@@ -22,7 +22,7 @@ Local verification on December 16, 2026 returned **87 passing tests** and no bro
 
 For optional Windows ML smoke tests and the reviewed Colab CPU demonstration, see the [local ML setup](docs/WEEK_1_ML_SETUP.md) and [Colab guide](docs/COLAB_WEEK_1.md).
 
-The next milestone is pretrained classifier research after external review and authorization. Follow the existing [contribution guide](Contributing.md) for submissions.
+The [Phase 3 record](docs/phases/PHASE_03.md) documents the selected local classifier and controlled CPU validation. Phase 4 inference integration awaits independent Phase 3 closure and authorization. Follow the existing [contribution guide](Contributing.md) for submissions.
 
 ## Installation
 

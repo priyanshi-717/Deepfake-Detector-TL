@@ -24,4 +24,4 @@ The project has one importable source package, a CPU-only development environmen
 4. **Aggregation** applies a documented rule to face or frame scores and reports the amount of evidence available for a video.
 5. **Streamlit** manages uploads and presents image or video results. Benchmark evaluation should call the same processing and inference code independently of the web interface.
 
-Classifier checkpoint, transforms, score aggregation, upload limits, and host remain open decisions. Keep the components in one local application. A service split would add overhead without a demonstrated need.
+[Phase 3](phases/PHASE_03.md) selected a pinned ViT for local Phase 4 development and validated its shipped transform and strict CPU loading in a smoke harness. Production classifier integration, score aggregation, upload limits, and hosting remain planned. Keep the components in one local application. A service split would add overhead without a demonstrated need.
