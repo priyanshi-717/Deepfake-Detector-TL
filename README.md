@@ -97,13 +97,26 @@ with OpenCV, MediaPipe, PyTorch, and pre-trained HuggingFace classifiers.
 
 ## 4-Week Implementation Plan
 
-### Week 1: Python CV and ML Foundations *(Planned)*
+### Week 1: Python CV and ML Foundations *(Completed)*
 
 - **Focus:** OpenCV, MediaPipe, PyTorch basics, and image tensors
 - **Tasks:**
-  - Set up Python environment and Google Colab
-  - Build image processing, video frame sampling, and face cropping scripts
-- **Milestone:** Working Video -> Frame -> Face extraction pipeline
+  - Set up Python environment (`requirements.txt`, `.venv`) and Google Colab notebook (`notebooks/week1_face_extraction.ipynb`)
+  - Build image processing, video frame sampling, and face cropping scripts (`src/frame_sampler.py`, `src/face_detector.py`, `src/preprocessing.py`, `src/pipeline.py`)
+  - Add CLI demo (`scripts/run_week1_demo.py`) and unit tests (`tests/test_week1_pipeline.py`)
+- **Milestone:** Working Video -> Frame -> Face extraction pipeline (verified with 7 unit tests and real sample image/video)
+
+#### Quick Start (Week 1 Pipeline)
+
+```powershell
+# Run unit tests
+.venv\Scripts\python.exe -m unittest discover -s tests -v
+
+# Extract faces from an image or short video
+.venv\Scripts\python.exe scripts\run_week1_demo.py path\to\image_or_video --sample-fps 1.0 --padding 0.2
+```
+
+For Google Colab, open [`notebooks/week1_face_extraction.ipynb`](notebooks/week1_face_extraction.ipynb) and run the cells top to bottom. Note that `mediapipe` 1.x uses the Tasks `FaceDetector` API, so `blaze_face_short_range.tflite` is downloaded automatically into `models/` (gitignored) on first run.
 
 ### Week 2: Pre-Trained Detector MVP *(Planned)*
 
