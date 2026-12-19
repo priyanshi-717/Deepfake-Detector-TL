@@ -1,63 +1,246 @@
-# Deepfake Detector
+\# Deepfake Detector
 
-## Installation
 
-Clone the repository:
 
-```bash
-git clone https://github.com/priyanshi-717/Deepfake-Detector-TL.git
-cd Deepfake-Detector-TL
-```
+This is my work for the Tinkering Lab Winter Project 2026. I am currently working on building a Deepfake Detection Web App.
 
-Install dependencies:
 
-```bash
+
+In this first phase, I have focused on learning the basics of image processing, video processing, face detection and face extraction using Python.
+
+
+
+\## What I have worked on
+
+
+
+\### 1. Image Processing
+
+\- Loading and displaying images using OpenCV.
+
+\- Understanding image dimensions, shape and pixel values.
+
+\- Converting images from BGR to RGB.
+
+\- Resizing and cropping images.
+
+
+
+\### 2. NumPy Basics
+
+\- Understanding how images are stored as NumPy arrays.
+
+\- Working with image shape and data types.
+
+\- Accessing pixel values.
+
+\- Creating simple images using NumPy.
+
+
+
+\### 3. PyTorch Basics
+
+\- Creating and working with tensors.
+
+\- Understanding tensor shape and data types.
+
+\- Converting an image into a PyTorch tensor.
+
+\- Changing image dimensions from HWC to CHW.
+
+\- Normalizing pixel values between 0 and 1.
+
+
+
+\### 4. Video Frame Extraction
+
+\- Loading videos using OpenCV.
+
+\- Getting video FPS and total frame count.
+
+\- Extracting frames at approximately one-second intervals.
+
+\- Saving the extracted frames.
+
+
+
+\### 5. Face Detection
+
+\- Using MediaPipe Face Detector to detect faces in images.
+
+\- Getting the bounding box coordinates of detected faces.
+
+\- Drawing bounding boxes around detected faces.
+
+\- Understanding detection confidence scores.
+
+
+
+\### 6. Face Cropping
+
+\- Extracting faces using bounding box coordinates.
+
+\- Making sure the crop stays within the image boundaries.
+
+\- Saving detected face images separately.
+
+
+
+\### 7. Face Extraction from Videos
+
+\- Reading a video frame by frame.
+
+\- Extracting frames at regular intervals.
+
+\- Detecting faces in the extracted frames.
+
+\- Cropping and saving the detected faces.
+
+
+
+\## Technologies and Libraries Used
+
+
+
+\- Python
+
+\- OpenCV
+
+\- NumPy
+
+\- PyTorch
+
+\- MediaPipe
+
+
+
+\## Folder Structure
+
+
+
+deepfake/
+
+│
+
+├── models/
+
+│   └── blaze\_face\_short\_range.tflite
+
+│
+
+├── samples/
+
+│   ├── images/
+
+│   │   └── test.jpg
+
+│   └── videos/
+
+│       └── test.mp4
+
+│
+
+├── outputs/
+
+│   ├── frames/
+
+│   ├── faces/
+
+│   ├── cropped.jpg
+
+│   └── resized.jpg
+
+│
+
+├── image\_processing.py
+
+├── numpy\_basics.py
+
+├── tensor\_basics.py
+
+├── image\_tensor.py
+
+├── video\_frames.py
+
+├── face\_detection.py
+
+├── face\_crop.py
+
+├── video\_face\_extraction.py
+
+│
+
+├── requirements.txt
+
+└── README.md
+
+
+
+
+
+\## How to Run
+
+
+
+First, install the required libraries:
+
 pip install -r requirements.txt
-```
 
 
 
-### 📖 Detailed Description
 
-AI-generated faces and deepfake videos are everywhere today. In this project, you will build a **Deepfake Detection Web App** that takes an image or short video, extracts faces frame-by-frame, and predicts whether the media is **Real or AI-Manipulated**, highlighting suspicious confidence scores.
 
-**1st-Year Friendly Approach:** You do **not** need to train massive Vision Transformers from scratch! You will start by learning how face detection and pre-trained deep learning models work (using HuggingFace / PyTorch), build an end-to-end **Streamlit or Gradio web app**, and then optionally fine-tune or compare two models in Week 3.
+Make sure the sample image and video are present in their respective folders.
 
-### 🎯 Pre-requisites & What You’ll Learn
 
-- **Pre-requisites:** Basic Python. Curiosity about AI & Computer Vision—all ML/PyTorch basics are covered in Week 1!
-- **What You’ll Learn:** Video/image processing with OpenCV, face cropping (MediaPipe/MTCNN), using pre-trained CNN/ViT deepfake classifiers from HuggingFace, evaluating accuracy/false positives, and deploying an interactive AI demo.
-### 📅 4-Week Roadmap (Learn + Build)
 
-- **Week 1 — Python CV & ML Foundations (Learn)**
-    - Set up Python, Google Colab (free GPU!), OpenCV, and PyTorch/HuggingFace `transformers`.
-    - Learn how images are represented as tensors and how CNNs / Vision Transformers classify images.
-    - *Milestone:* Load a sample video, extract frames, and crop faces automatically using OpenCV/MediaPipe.
-- **Week 2 — Pre-Trained Detector MVP (Core MVP)**
-    - Run an open-source pre-trained deepfake image/face classifier (from HuggingFace) on cropped faces.
-    - Build a simple **Streamlit** app where a user uploads an image and gets a Real vs. Fake confidence score.
-    - *Milestone:* Working image deepfake detector web app.
-- **Week 3 — Video Analysis & Model Comparison (Tinker Twist)**
-    - Extend the pipeline to short videos: sample N frames, run face detection + classification on each, and aggregate scores across time.
-    - Test on a small public benchmark subset (e.g., FaceForensics++ samples or Celeb-DF) and visualize where the model succeeds or fails.
-    - *Milestone:* Video-ready detector + accuracy/confusion matrix report.
-- **Week 4 — Polish, Deploy & Demo**
-    - Deploy your app to **HuggingFace Spaces** or **Streamlit Cloud** (free!).
-    - Write a clear README explaining the pipeline and record your 2-minute demo video.
+Run the Python files individually:
 
----
+python image\_processing.py
 
-### 📚 Learning & Implementation Resources
+python numpy\_basics.py
 
-- **Deep Learning Basics (Beginner-Friendly):** 3Blue1Brown — Neural Networks · PyTorch 60-Minute Blitz
-- **Pre-Trained Models & Hosting:** HuggingFace Transformers Docs · Streamlit Quickstart
-- **Face Extraction:** MediaPipe Face Detector (Python)
-- **Datasets (Small Samples):** Kaggle Deepfake Detection Datasets
+python tensor\_basics.py
 
----
+python image\_tensor.py
 
-### 📦 Deliverables
+python video\_frames.py
 
-- [ ]  End-to-end face-extraction + Real/Fake classification pipeline (image + short video)
-- [ ]  Deployed Streamlit / HuggingFace Spaces web app
-- [ ]  GitHub repo with accuracy notes + 2-minute demo video
+python face\_detection.py
+
+python face\_crop.py
+
+python video\_face\_extraction.py
+
+
+
+
+
+\## Current Progress
+
+
+
+I have completed the basic image and video processing tasks, learned the fundamentals of NumPy and PyTorch tensors, and implemented face detection and cropping using MediaPipe.
+
+
+
+The video face extraction pipeline is also working, and the extracted frames and faces are being saved in the output folders.
+
+
+
+\## Next Steps
+
+
+
+\- Learn more about CNNs and Vision Transformers.
+
+\- Explore pretrained models for deepfake detection.
+
+\- Integrate a model that can classify images as Real or Fake.
+
+\- Work towards building the complete web application.
+
+&#x20;
+
+\*\*Note:\*\* At this stage, the project performs face detection and extraction. Real/Fake classification has not been implemented yet.
+
