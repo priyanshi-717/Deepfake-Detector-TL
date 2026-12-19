@@ -1,0 +1,7 @@
+model,view,n_images,auc,bal_acc@0.5,n_videos,video_auc
+dima806,full,1199,0.516,0.537,600,0.532
+dima806,matched,1039,0.567,0.556,571,0.59
+ashish_vit,full,1199,0.5,0.507,600,0.507
+ashish_vit,matched,1039,0.57,0.524,571,0.576
+prithiv_v2,full,1199,0.452,0.471,600,0.445
+prithiv_v2,matched,1039,0.623,0.593,571,0.641

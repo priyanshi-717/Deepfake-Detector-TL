@@ -1,0 +1,5 @@
+model,view,n,acc@thr,auc,mean_p_real,mean_p_fake
+prithiv_v2,full,200,0.87,0.926,0.225,0.75
+prithiv_v2,crop0.25,200,0.75,0.943,0.533,0.907
+dima806,full,200,0.995,1.0,0.013,0.996
+dima806,crop0.25,200,0.65,0.979,0.688,1.0
