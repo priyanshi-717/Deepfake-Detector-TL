@@ -1,0 +1,15 @@
+# Week 1: Computer Vision & ML Foundations
+numpy>=2.0
+opencv-contrib-python>=4.10
+mediapipe>=0.10
+pillow>=10.0
+torch>=2.0
+matplotlib>=3.8
+
+# Week 2: Pre-Trained Detector MVP (install when starting Week 2)
+# torchvision>=0.20
+# transformers>=4.45
+# streamlit>=1.38
+
+# Week 3: Video Analysis & Benchmarking (install when starting Week 3)
+# scikit-learn>=1.5
