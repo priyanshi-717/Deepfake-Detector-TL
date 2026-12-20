@@ -1,0 +1,14 @@
+import cv2
+
+image = cv2.imread(r"C:\Users\anshi\OneDrive\Pictures\134333313116389411.jpg")
+
+(h,w)=image.shape[:2]
+center=(w//2,h//2)
+M=cv2.getRotationMatrix2D(center,90,1.5)
+rotated=cv2.warpAffine(image,M,(w,h))
+flipped=cv2.flip(image,-1)
+
+cv2.imshow("here's yhe flipped image",flipped)
+cv2.imshow("rotated image is here on the screen",rotated)
+cv2.waitKey(0)
+cv2.destroyAllWindows()

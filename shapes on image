@@ -1,0 +1,8 @@
+import cv2
+
+abc = cv2.imread(r"C:\Users\anshi\OneDrive\Pictures\134333313116389411.jpg")
+
+rectangle=cv2.rectangle(abc,(0,0),(500,500),(255,0,0),2)
+cv2.imshow("line drawn successfully",rectangle)
+cv2.waitKey(0)
+cv2.destroyAllWindows()
