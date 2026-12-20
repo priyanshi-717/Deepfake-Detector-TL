@@ -16,6 +16,18 @@ The project has one importable source package, a CPU-only development environmen
 
 `FaceDetector.detect` runs YuNet on CPU and maps boxes to original RGB coordinates. `crop_faces` copies clipped crops, and `extract_frame_faces` preserves sampled frame indices and estimated timestamps. The CLI uses the Phase 1 loaders and writes PNG crops under a save limit. See the [Phase 2 record](phases/PHASE_02.md).
 
+## Implemented in Phase 4
+
+`src.classifier.FaceClassifier(artifact_dir=...)` loads the approved [Phase 3 ViT](phases/PHASE_03.md) once per instance on CPU in FP32. By default it reads the existing local cache at `.development/batch_3_3/artifacts/`. The directory must contain the three manifest-pinned files. Initialization verifies each size and digest before consuming the verified bytes.
+
+`classifier.classify(crop)` accepts one HWC RGB `uint8` NumPy array, typically `FaceCrop.image`, under the existing 12,000-pixel side and 40 MP limits. It returns a frozen `ClassificationResult` with `real_score` and `fake_score` softmax scores. Calibration has not been established. The shipped transform uses bilinear resize to 224×224, rescaling by 1/255 and per-channel mean and standard deviation of 0.5. Training normalization remains unresolved.
+
+Invalid crops raise `TypeError` or `ValueError`. Artifact, initialization, and inference failures raise `ArtifactError`, `ModelLoadError`, and `InferenceError` respectively. Install the existing optional ML stack to initialize the classifier.
+
+The public API passed bounded real-checkpoint integration using a synthetic
+RGB crop and a verified YuNet crop. See [Phase 4](phases/PHASE_04.md) for
+measurements and review status.
+
 ## Planned application
 
 1. **Media input** validates and decodes an image or short video. Video processing samples frames with a bounded policy.
@@ -24,4 +36,4 @@ The project has one importable source package, a CPU-only development environmen
 4. **Aggregation** applies a documented rule to face or frame scores and reports the amount of evidence available for a video.
 5. **Streamlit** manages uploads and presents image or video results. Benchmark evaluation should call the same processing and inference code independently of the web interface.
 
-[Phase 3](phases/PHASE_03.md) selected a pinned ViT for local Phase 4 development and validated its shipped transform and strict CPU loading in a smoke harness. Production classifier integration, score aggregation, upload limits, and hosting remain planned. Keep the components in one local application. A service split would add overhead without a demonstrated need.
+Keep the components in one local application. A service split would add overhead without a demonstrated need.

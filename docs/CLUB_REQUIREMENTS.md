@@ -37,6 +37,6 @@ Revised internal targets are December 16 for Week 1 computer vision foundations,
 ## Unconfirmed requirements and deviations
 
 - The [Week 1 Colab CPU demonstration](COLAB_WEEK_1.md) was independently reviewed. Personal revision study remains pending. Mentor acceptance of the local CPU-first sequence and PR #55 remains unconfirmed.
-- MediaPipe, MTCNN, model checkpoints, benchmark subsets, and free hosting providers mentioned in the README are starting points. [Phase 3](phases/PHASE_03.md) records the classifier selected for local Phase 4 development. Benchmark and public deployment approvals remain separate.
+- MediaPipe, MTCNN, model checkpoints, benchmark subsets, and free hosting providers mentioned in the README are starting points. [Phase 3](phases/PHASE_03.md) records the classifier selection. [Phase 4](phases/PHASE_04.md) verified local CPU scoring on face crops and received independent acceptance within that scope. The image app, benchmark and public deployment have later gates.
 
 Evaluation criteria are completeness, implementation, innovation, understanding and authenticity, and proper documentation.

@@ -2,7 +2,7 @@
 
 Week numbers are planning milestones. Official intermediate submission dates are unconfirmed. The final deadline is **January 10, 2027**.
 
-Revised internal targets are December 16 for computer vision foundations, December 23 for the image application, December 30 for video inference and evaluation, and January 10 for final submission. Week 1 technical work includes the [Phase 2 pipeline](phases/PHASE_02.md), [local ML setup](WEEK_1_ML_SETUP.md), and [reviewed Colab demonstration](COLAB_WEEK_1.md). Personal revision study remains pending. [Phase 3](phases/PHASE_03.md) selected and smoke-tested a local classifier. Phase 4 awaits Phase 3 closure and authorization.
+Revised internal targets are December 16 for computer vision foundations, December 23 for the image application, December 30 for video inference and evaluation, and January 10 for final submission. Week 1 technical work includes the [Phase 2 pipeline](phases/PHASE_02.md), [local ML setup](WEEK_1_ML_SETUP.md), and [reviewed Colab demonstration](COLAB_WEEK_1.md). Personal revision study remains pending. [Phase 3](phases/PHASE_03.md) selected the local classifier. [Phase 4](phases/PHASE_04.md) implemented and locally verified the inference API. Phase 4 received independent acceptance for local CPU inference. Phase 5 authorization is pending.
 
 | Week | Phase | Planned milestone |
 | --- | --- | --- |

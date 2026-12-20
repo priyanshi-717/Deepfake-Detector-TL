@@ -2,7 +2,7 @@
 
 ## Week 1 implementation
 
-The local computer vision pipeline loads JPEG/PNG images, samples RGB frames from short MP4/AVI videos, and saves detected face crops. It uses Python 3.11, NumPy, and OpenCV 4.12 with the CPU YuNet 2023mar checkpoint. Face detection scores describe detections. Real/Fake classification, evaluation, and the web app are future milestones.
+The local computer vision pipeline loads JPEG/PNG images, samples RGB frames from short MP4/AVI videos, and saves detected face crops. It uses Python 3.11, NumPy, and OpenCV 4.12 with the CPU YuNet 2023mar checkpoint. Face detection scores describe detections.
 
 ### Local setup and demonstration
 
@@ -22,7 +22,14 @@ Local verification on December 16, 2026 returned **87 passing tests** and no bro
 
 For optional Windows ML smoke tests and the reviewed Colab CPU demonstration, see the [local ML setup](docs/WEEK_1_ML_SETUP.md) and [Colab guide](docs/COLAB_WEEK_1.md).
 
-The [Phase 3 record](docs/phases/PHASE_03.md) documents the selected local classifier and controlled CPU validation. Phase 4 inference integration awaits independent Phase 3 closure and authorization. Follow the existing [contribution guide](Contributing.md) for submissions.
+## Local face classification
+
+The [Phase 4 classifier](docs/phases/PHASE_04.md) returns Real/Fake softmax
+scores for an individual RGB face crop. It uses the optional ML environment
+and the [pinned local ViT artifacts](docs/phases/PHASE_03.md). The Python API
+passed bounded CPU integration and received independent acceptance for local CPU inference.
+The image web app, video scoring and benchmark evaluation are later milestones.
+Follow the [contribution guide](Contributing.md) for submissions.
 
 ## Installation
 
