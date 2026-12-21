@@ -1,0 +1,15 @@
+
+DEEPFAKE DETECTION - WEEK 1
+
+Video-to-Face Extraction Pipeline
+
+Extracted Frames: 9
+Annotated Frames: 9
+Cropped Faces: 9
+Valid Cropped Faces: 9
+Invalid Images: 0
+Invalid Face Dimensions: 0
+Face Image Size: 224 x 224 pixels
+Face Detector: MediaPipe BlazeFace
+Frame Extraction: OpenCV
+
