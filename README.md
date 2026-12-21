@@ -1,63 +1,193 @@
 # Deepfake Detector
+# Deepfake Detection Image and Video Analyzer
 
-## Installation
+## 1. Project Overview
 
-Clone the repository:
+The **Deepfake Detection Image and Video Analyzer** is a project focused on understanding image processing, video processing, and face detection as the foundation for building a deepfake detection system.
 
-```bash
-git clone https://github.com/priyanshi-717/Deepfake-Detector-TL.git
-cd Deepfake-Detector-TL
+The current implementation focuses on:
+- Basic image processing using OpenCV and NumPy.
+- Extracting frames from videos.
+- Detecting faces in video frames using MediaPipe.
+- Cropping detected faces and saving them separately.
+- Saving annotated frames with face bounding boxes.
+
+**Note:** The current implementation performs face detection and preprocessing. It does not yet classify images or videos as real or fake.
+
+## 2. Project Structure
+
+```text
+Deepfake-Detector-TL/
+│
+├── ivf/
+│   │
+│   ├── image/
+│   │   └── image_basics.py
+│   │
+│   ├── video/
+│   │   ├── video_processing.py
+│   │   └── extracted_frames/
+│   │
+│   └── face_detection/
+│       ├── face_detection.py
+│       ├── blaze_face_full_range.tflite
+│       ├── detected_faces/
+│       └── annotated_frames/
+│
+├── README.md
+└── .gitignore
 ```
 
-Install dependencies:
+## 3. Technologies Used
+
+- **Python:** Main programming language.
+- **OpenCV:** Image and video processing.
+- **NumPy:** Image array operations.
+- **MediaPipe:** Face detection.
+- **Matplotlib:** Image visualization.
+- **Tkinter:** Image file selection.
+- **Git and GitHub:** Version control and project management.
+
+## 4. Project Modules
+
+### A. Image Processing
+
+**File:** `ivf/image/image_basics.py`
+
+This module processes an image selected from the local computer.
+
+Operations include:
+- Reading an image using OpenCV.
+- Displaying image dimensions.
+- Converting BGR images to RGB.
+- Resizing images.
+- Cropping selected regions.
+- Normalizing pixel values.
+- Displaying the processed image.
+
+**Input:** An image selected from the computer.
+
+**Supported formats:** JPG, JPEG, PNG (depending on the file picker configuration).
+
+### B. Video Processing
+
+**File:** `ivf/video/video_processing.py`
+
+This module processes a video and extracts individual frames.
+
+Operations include:
+- Reading a video using OpenCV.
+- Retrieving video properties such as FPS and frame count.
+- Calculating video duration.
+- Extracting frames from the video.
+- Saving extracted frames in the output folder.
+
+**Input:** A video file.
+
+**Output folder:** `ivf/video/extracted_frames/`
+
+### C. Face Detection and Cropping
+
+**File:** `ivf/face_detection/face_detection.py`
+
+This module detects faces in the extracted video frames using MediaPipe.
+
+Operations include:
+- Reading extracted video frames.
+- Detecting one or multiple faces.
+- Drawing bounding boxes around detected faces.
+- Creating expanded face crops.
+- Saving cropped face images.
+- Saving annotated frames.
+- Handling frames in which no face is detected.
+
+**Input:** Images extracted from a video and stored in `ivf/video/extracted_frames/`.
+
+**Output folders:**
+- `ivf/face_detection/detected_faces/`
+- `ivf/face_detection/annotated_frames/`
+
+The MediaPipe face detection model is stored as `blaze_face_full_range.tflite`.
+
+## 5. Installation and Requirements
+
+Install the required Python libraries:
 
 ```bash
-pip install -r requirements.txt
+py -m pip install opencv-python numpy matplotlib mediapipe
 ```
 
+Tkinter is generally included with standard Windows Python installations.
 
+## 6. How to Run the Project
 
-### 📖 Detailed Description
+Run the scripts from the project root directory.
 
-AI-generated faces and deepfake videos are everywhere today. In this project, you will build a **Deepfake Detection Web App** that takes an image or short video, extracts faces frame-by-frame, and predicts whether the media is **Real or AI-Manipulated**, highlighting suspicious confidence scores.
+**Step 1: Image Processing**
 
-**1st-Year Friendly Approach:** You do **not** need to train massive Vision Transformers from scratch! You will start by learning how face detection and pre-trained deep learning models work (using HuggingFace / PyTorch), build an end-to-end **Streamlit or Gradio web app**, and then optionally fine-tune or compare two models in Week 3.
+```bash
+py .\ivf\image\image_basics.py
+```
 
-### 🎯 Pre-requisites & What You’ll Learn
+Select an image when prompted.
 
-- **Pre-requisites:** Basic Python. Curiosity about AI & Computer Vision—all ML/PyTorch basics are covered in Week 1!
-- **What You’ll Learn:** Video/image processing with OpenCV, face cropping (MediaPipe/MTCNN), using pre-trained CNN/ViT deepfake classifiers from HuggingFace, evaluating accuracy/false positives, and deploying an interactive AI demo.
-### 📅 4-Week Roadmap (Learn + Build)
+**Step 2: Video Processing**
 
-- **Week 1 — Python CV & ML Foundations (Learn)**
-    - Set up Python, Google Colab (free GPU!), OpenCV, and PyTorch/HuggingFace `transformers`.
-    - Learn how images are represented as tensors and how CNNs / Vision Transformers classify images.
-    - *Milestone:* Load a sample video, extract frames, and crop faces automatically using OpenCV/MediaPipe.
-- **Week 2 — Pre-Trained Detector MVP (Core MVP)**
-    - Run an open-source pre-trained deepfake image/face classifier (from HuggingFace) on cropped faces.
-    - Build a simple **Streamlit** app where a user uploads an image and gets a Real vs. Fake confidence score.
-    - *Milestone:* Working image deepfake detector web app.
-- **Week 3 — Video Analysis & Model Comparison (Tinker Twist)**
-    - Extend the pipeline to short videos: sample N frames, run face detection + classification on each, and aggregate scores across time.
-    - Test on a small public benchmark subset (e.g., FaceForensics++ samples or Celeb-DF) and visualize where the model succeeds or fails.
-    - *Milestone:* Video-ready detector + accuracy/confusion matrix report.
-- **Week 4 — Polish, Deploy & Demo**
-    - Deploy your app to **HuggingFace Spaces** or **Streamlit Cloud** (free!).
-    - Write a clear README explaining the pipeline and record your 2-minute demo video.
+```bash
+py .\ivf\video\video_processing.py
+```
 
----
+Select or provide a video according to the script's input method.
 
-### 📚 Learning & Implementation Resources
+Extracted frames are saved in:
 
-- **Deep Learning Basics (Beginner-Friendly):** 3Blue1Brown — Neural Networks · PyTorch 60-Minute Blitz
-- **Pre-Trained Models & Hosting:** HuggingFace Transformers Docs · Streamlit Quickstart
-- **Face Extraction:** MediaPipe Face Detector (Python)
-- **Datasets (Small Samples):** Kaggle Deepfake Detection Datasets
+```text
+ivf/video/extracted_frames/
+```
 
----
+**Step 3: Face Detection**
 
-### 📦 Deliverables
+First, make sure video frames have been extracted.
 
-- [ ]  End-to-end face-extraction + Real/Fake classification pipeline (image + short video)
-- [ ]  Deployed Streamlit / HuggingFace Spaces web app
-- [ ]  GitHub repo with accuracy notes + 2-minute demo video
+Then run:
+
+```bash
+py .\ivf\face_detection\face_detection.py
+```
+
+The program processes the extracted frames and saves detected face crops and annotated frames.
+
+## 7. Output
+
+After successful processing, the project generates:
+
+| Output | Description |
+|---|---|
+| Extracted frames | Individual frames obtained from a video |
+| Detected faces | Cropped images containing detected faces |
+| Annotated frames | Original frames with face bounding boxes |
+
+## 8. Current Project Status
+
+The current stage focuses on image and video processing fundamentals and face extraction.
+
+Completed components:
+- Basic image processing.
+- Video frame extraction.
+- MediaPipe-based face detection.
+- Face cropping.
+- Saving detected faces and annotated frames.
+
+## 9. Future Improvements
+
+- Integrate image and video selection into one interface.
+- Improve face detection and cropping accuracy.
+- Organize real and fake datasets.
+- Prepare face images for machine learning.
+- Explore CNN-based deepfake classification.
+- Evaluate the model using appropriate performance metrics.
+
+## 10. Conclusion
+
+This project establishes the initial computer vision pipeline required for deepfake detection. It provides the foundation for future dataset preparation, model development, and real-versus-fake classification.
+
