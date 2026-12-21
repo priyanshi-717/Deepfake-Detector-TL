@@ -19,9 +19,11 @@ env/
 *.pt
 *.onnx
 
-# Datasets
+# Datasets & generated outputs
 data/
 dataset/
+outputs/frames/
+outputs/faces/
 *.zip
 
 # Environment variables
