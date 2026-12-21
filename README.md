@@ -1,63 +1,72 @@
-# Deepfake Detector
+# Deepfake Detector: Week 1 (Foundations & Face Extraction)
 
-## Installation
+Pipeline built this week:
 
-Clone the repository:
-
-```bash
-git clone https://github.com/priyanshi-717/Deepfake-Detector-TL.git
-cd Deepfake-Detector-TL
+```
+Input Video -> Frame Extraction -> Face Detection -> Face Cropping -> Saved Face Images
 ```
 
-Install dependencies:
+## Project structure
+
+```
+Deepfake-Detector-TL/
+├── src/
+│   ├── image_basics.py   # load, BGR<->RGB, resize, crop, image -> tensor
+│   ├── video_frames.py   # frame extraction (every N seconds / every N frames)
+│   ├── face_detect.py    # MediaPipe face detection, boxes, cropping
+│   └── pipeline.py       # end-to-end pipeline
+├── data/videos/          # put your sample videos here (not committed)
+├── outputs/              # frames, annotated frames, cropped faces
+├── samples/              # a few sample outputs/screenshots for the PR
+├── requirements.txt
+└── README.md
+```
+
+## Setup
 
 ```bash
+git clone https://github.com/<your-username>/Deepfake-Detector-TL.git
+cd Deepfake-Detector-TL
+git checkout feature/ENROLLMENTNUMBER-STUDENTNAME
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
+On Google Colab: `!pip install -r requirements.txt` (use `opencv-python-headless` if display errors occur).
 
+## How to run
 
-### 📖 Detailed Description
+```bash
+# 1. Image basics (prints shapes, channel order, tensor info)
+python src/image_basics.py --image samples/face.jpg --show
 
-AI-generated faces and deepfake videos are everywhere today. In this project, you will build a **Deepfake Detection Web App** that takes an image or short video, extracts faces frame-by-frame, and predicts whether the media is **Real or AI-Manipulated**, highlighting suspicious confidence scores.
+# 2. Frame extraction: one frame per second, or every 10th frame
+python src/video_frames.py --video data/videos/sample.mp4 --every-seconds 1
+python src/video_frames.py --video data/videos/sample.mp4 --every-n 10
 
-**1st-Year Friendly Approach:** You do **not** need to train massive Vision Transformers from scratch! You will start by learning how face detection and pre-trained deep learning models work (using HuggingFace / PyTorch), build an end-to-end **Streamlit or Gradio web app**, and then optionally fine-tune or compare two models in Week 3.
+# 3. Full pipeline
+python src/pipeline.py --video data/videos/sample.mp4 --every-seconds 1
+```
 
-### 🎯 Pre-requisites & What You’ll Learn
+Outputs: `outputs/frames/`, `outputs/annotated/` (bounding boxes), `outputs/faces/` (224x224 crops).
 
-- **Pre-requisites:** Basic Python. Curiosity about AI & Computer Vision—all ML/PyTorch basics are covered in Week 1!
-- **What You’ll Learn:** Video/image processing with OpenCV, face cropping (MediaPipe/MTCNN), using pre-trained CNN/ViT deepfake classifiers from HuggingFace, evaluating accuracy/false positives, and deploying an interactive AI demo.
-### 📅 4-Week Roadmap (Learn + Build)
+## Implementation notes
 
-- **Week 1 — Python CV & ML Foundations (Learn)**
-    - Set up Python, Google Colab (free GPU!), OpenCV, and PyTorch/HuggingFace `transformers`.
-    - Learn how images are represented as tensors and how CNNs / Vision Transformers classify images.
-    - *Milestone:* Load a sample video, extract frames, and crop faces automatically using OpenCV/MediaPipe.
-- **Week 2 — Pre-Trained Detector MVP (Core MVP)**
-    - Run an open-source pre-trained deepfake image/face classifier (from HuggingFace) on cropped faces.
-    - Build a simple **Streamlit** app where a user uploads an image and gets a Real vs. Fake confidence score.
-    - *Milestone:* Working image deepfake detector web app.
-- **Week 3 — Video Analysis & Model Comparison (Tinker Twist)**
-    - Extend the pipeline to short videos: sample N frames, run face detection + classification on each, and aggregate scores across time.
-    - Test on a small public benchmark subset (e.g., FaceForensics++ samples or Celeb-DF) and visualize where the model succeeds or fails.
-    - *Milestone:* Video-ready detector + accuracy/confusion matrix report.
-- **Week 4 — Polish, Deploy & Demo**
-    - Deploy your app to **HuggingFace Spaces** or **Streamlit Cloud** (free!).
-    - Write a clear README explaining the pipeline and record your 2-minute demo video.
+**Images as tensors.** OpenCV loads an image as a NumPy array of shape (H, W, 3), uint8, in **BGR** order. PyTorch models expect (C, H, W), float32, usually in [0, 1] and RGB. `to_tensor` converts BGR->RGB, scales by 1/255, and permutes the axes.
 
----
+**Frame sampling.** `step = round(fps * seconds)` for time-based sampling, or a fixed frame interval. Sampling avoids near-duplicate consecutive frames.
 
-### 📚 Learning & Implementation Resources
+**Face detection.** MediaPipe Face Detection (`model_selection=1`, for faces farther from the camera). If the legacy MediaPipe API is unavailable, it falls back to OpenCV's Haar cascade. Boxes are expanded by a 20% margin (clamped to image bounds) before cropping. Frames with no face are skipped and reported in the summary.
 
-- **Deep Learning Basics (Beginner-Friendly):** 3Blue1Brown — Neural Networks · PyTorch 60-Minute Blitz
-- **Pre-Trained Models & Hosting:** HuggingFace Transformers Docs · Streamlit Quickstart
-- **Face Extraction:** MediaPipe Face Detector (Python)
-- **Datasets (Small Samples):** Kaggle Deepfake Detection Datasets
+**CNNs vs ViTs (concept summary).**
+- A CNN slides learned filters over the image, building from edges to textures to parts to objects. Convolutions give locality and translation-equivariance.
+- A Vision Transformer splits the image into patches (e.g. 16x16), embeds them as tokens, and uses self-attention so every patch can relate to every other patch, capturing global context.
+- Pre-trained models (trained on large datasets like ImageNet) are reused and fine-tuned, since training from scratch needs far more data and compute.
 
----
+## Sample outputs
 
-### 📦 Deliverables
+Add screenshots to `samples/` (annotated frame with boxes, a grid of cropped faces) and link them here.
 
-- [ ]  End-to-end face-extraction + Real/Fake classification pipeline (image + short video)
-- [ ]  Deployed Streamlit / HuggingFace Spaces web app
-- [ ]  GitHub repo with accuracy notes + 2-minute demo video
+## Notes
+
+No API keys, credentials or private datasets are included. Use only videos you have the right to use.
