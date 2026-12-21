@@ -22,7 +22,25 @@ pip install -r requirements.txt
 AI-generated faces and deepfake videos are everywhere today. In this project, you will build a **Deepfake Detection Web App** that takes an image or short video, extracts faces frame-by-frame, and predicts whether the media is **Real or AI-Manipulated**, highlighting suspicious confidence scores.
 
 **1st-Year Friendly Approach:** You do **not** need to train massive Vision Transformers from scratch! You will start by learning how face detection and pre-trained deep learning models work (using HuggingFace / PyTorch), build an end-to-end **Streamlit or Gradio web app**, and then optionally fine-tune or compare two models in Week 3.
+### 🔬 Initial Proposed Methodology
 
+The project will follow a modular approach to detect potential deepfake content.
+
+1. **Input Processing:** Accept images and short videos as input. For videos, extract selected frames for further analysis.
+
+2. **Face Detection and Extraction:** Use OpenCV or MediaPipe to identify and extract facial regions from images and video frames.
+
+3. **Preprocessing:** Resize and normalize the extracted facial images according to the input requirements of the selected deep learning model.
+
+4. **Deepfake Classification:** Explore pre-trained deep learning models available through Hugging Face or PyTorch to classify facial images as real or manipulated.
+
+5. **Video-Level Analysis:** For videos, combine predictions from multiple sampled frames to obtain an overall assessment of the video.
+
+6. **Model Evaluation:** Evaluate the model using suitable performance metrics such as accuracy, precision, recall, F1-score, and confusion matrix on a public dataset.
+
+7. **Web Application:** Integrate the detection pipeline into a Streamlit or Gradio interface to allow users to upload media and view prediction results.
+
+*Note: This methodology represents an initial implementation plan. The model selection, preprocessing strategy, and evaluation approach may be refined during development.*
 ### 🎯 Pre-requisites & What You’ll Learn
 
 - **Pre-requisites:** Basic Python. Curiosity about AI & Computer Vision—all ML/PyTorch basics are covered in Week 1!
