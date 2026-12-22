@@ -69,12 +69,31 @@ See [local setup, resource limits and verification](LOCAL_IMAGE_APP.md).
 The production app passed the [controlled local CPU evaluation](phases/PHASE_05.md)
 with the pinned YuNet and ViT artifacts.
 
-## Planned application
+## Implemented in Batch 6.1
 
-1. **Media input** validates and decodes an image or short video. Video processing samples frames with a bounded policy.
-2. **Face extraction** detects faces and provides crops. Unreadable media, absent faces, and multiple faces need explicit handling.
-3. **Inference** applies the selected checkpoint's input transform and returns a manipulation score. Document score meaning and threshold selection during model evaluation.
-4. **Aggregation** applies a documented rule to face or frame scores and reports the amount of evidence available for a video.
-5. **Streamlit** manages uploads and presents image or video results. Benchmark evaluation should call the same processing and inference code independently of the web interface.
+`src.video_pipeline.VideoDetectionPipeline(detector, classifier)` uses the same
+injected model contracts as the image pipeline. It takes a local MP4 or AVI
+path and delegates decoding, limits and uniform sampling to the Phase 1
+sampler. Each sampled RGB frame goes through detection, clipped cropping
+and sequential inference. The video pipeline enforces ten faces per frame
+for a maximum of 320 classifier calls at the 32-frame sample limit.
+
+The result holds video metadata, a record for each sampled frame, and a
+summary. Face records hold both boxes and named scores. The sampler's RGB
+frames and the current frame's copied crops are temporary processing data.
+The result contains no pixel arrays. Decode, detection, crop and inference
+failures abort the call.
+
+`src.video_aggregation` selects the highest-Fake face per frame and averages
+the paired Real/Fake scores across classified frames. It reports counts,
+detection coverage and the peak Fake score with its frame index and timestamp.
+Zero classified frames yield absent summary scores and peak. See the
+[Phase 6 API example, policy, limits and accepted CPU run](phases/PHASE_06.md).
+
+## Planned application work
+
+Video Streamlit integration remains deferred to the dashboard milestone.
+Benchmark evaluation can call the same Python pipeline and will address
+accuracy and threshold selection.
 
 Keep the components in one local application. A service split would add overhead without a demonstrated need.

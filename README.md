@@ -63,9 +63,23 @@ screenshots and records all three controlled cases.
 These cases passed local verification. No genuinely deepfake face was
 evaluated. The scores are uncalibrated and cannot establish authenticity.
 Training normalization, benchmark accuracy, mentor model approval and
-deployment licensing remain unresolved. Video scoring and deployment
-are later milestones. Follow the [contribution guide](Contributing.md)
+deployment licensing remain unresolved. Follow the [contribution guide](Contributing.md)
 for submissions.
+
+## Local video detection API
+
+The Python pipeline scores sampled faces in local MP4 and AVI clips up to
+50 MiB and 60 seconds of reported duration. It samples up to 32 frames
+(16 by default) and allows up to 10 faces per frame. It averages the paired
+Real/Fake scores from each classified frame's highest-Fake face and reports
+detection coverage and the peak Fake score with frame index and timestamp.
+Clips with no classified faces return no prediction.
+
+The controlled Windows CPU run processed four generated portrait and blank
+clips with six classifier calls. Median per-crop inference was 277.603 ms.
+The run evaluated no genuinely deepfake video and left the full 320-call
+workload unbenchmarked. Video Streamlit integration remains deferred.
+See the [Phase 6 usage example, limits and results](docs/phases/PHASE_06.md).
 
 ## Installation
 
