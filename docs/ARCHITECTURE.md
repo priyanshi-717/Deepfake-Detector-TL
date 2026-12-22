@@ -28,6 +28,47 @@ The public API passed bounded real-checkpoint integration using a synthetic
 RGB crop and a verified YuNet crop. See [Phase 4](phases/PHASE_04.md) for
 measurements and review status.
 
+## Implemented in Batch 5.1
+
+`src.image_pipeline.ImageDetectionPipeline(detector, classifier)` accepts
+reusable dependencies implementing `detect(image)` and `classify(crop)`.
+The production adapters are `FaceDetector` and `FaceClassifier`. Construct
+them once at the application boundary so setup failures surface there.
+Serialize calls that share a YuNet instance because detection mutates its
+input size.
+
+`process(source)` accepts a JPEG/PNG path or encoded bytes, using the existing
+decoder and input limits. It returns the original decoded RGB array and a
+tuple of scored faces in detector order. Each entry retains the detection
+box and score, the clipped crop box, a copied RGB crop, and the classifier's
+named Real/Fake scores. Both boxes use original-image coordinates with
+exclusive right and bottom edges. Detector filtering and its configured
+face cap still apply.
+
+Zero detections return an empty tuple and skip inference. Any malformed
+or fully out-of-image detection aborts with `FaceDetectionError`. Input
+and dependency failures propagate with their original types. If any crop
+or classification fails, the call returns no result. Scores are per face.
+The pipeline applies no classification threshold or image-level aggregation.
+
+## Implemented in Batch 5.2
+
+`app.py` provides an explicit analysis action for one JPEG or PNG through
+the accepted image pipeline. The upload is constrained to 4 MiB and its
+format and dimensions are checked before OpenCV decodes it. The UI
+shows the original RGB image, each retained face crop and its named
+model scores. The higher score determines the displayed model prediction,
+with an explicit tie and a separate no-face result.
+
+Streamlit caches the detector, classifier and pipeline lock together.
+The lock serializes entire analyses that share the mutable detector.
+The cache contains no uploads or results. Each session holds only its
+current result and the upload identity needed to invalidate stale state.
+See [local setup, resource limits and verification](LOCAL_IMAGE_APP.md).
+
+The production app passed the [controlled local CPU evaluation](phases/PHASE_05.md)
+with the pinned YuNet and ViT artifacts.
+
 ## Planned application
 
 1. **Media input** validates and decodes an image or short video. Video processing samples frames with a bounded policy.
