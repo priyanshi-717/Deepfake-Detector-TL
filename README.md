@@ -1,63 +1,43 @@
-# Deepfake Detector
+# Deepfake Detection (Image & Video Analyzer)
 
-## Installation
+## Project Goal
 
-Clone the repository:
+I am building a web app that takes an uploaded image or short video, extracts faces frame-by-frame, and predicts whether the media is Real or AI-Manipulated along with confidence scores. Instead of training a large model from scratch, I plan to start with pre-trained HuggingFace deepfake classifiers and focus on building a clean, practical detection pipeline around them.
 
-```bash
-git clone https://github.com/priyanshi-717/Deepfake-Detector-TL.git
-cd Deepfake-Detector-TL
+## Proposed Pipeline
+
+```text
+Input Image/Video -> Frame Sampler -> MediaPipe Face Crop -> Pre-trained Classifier -> Score Aggregator -> Streamlit UI
 ```
 
-Install dependencies:
+## Planned Tech Stack
 
-```bash
-pip install -r requirements.txt
-```
+- **Language:** Python
+- **Image & Video Processing:** OpenCV
+- **Face Detection & Cropping:** MediaPipe
+- **Deepfake Classification:** PyTorch & HuggingFace Transformers
+- **Web UI:** Streamlit
 
+## Planned Experiments (Week 3)
 
+Once the basic image and video pipeline works, I plan to compare a lightweight CNN-based detector against a Vision Transformer (ViT) on both clean and compressed video clips. I also want to explore adding Grad-CAM heatmaps so the app can highlight which facial regions (like eyes, mouth edges, or skin boundaries) triggered a fake prediction.
 
-### 📖 Detailed Description
+## Expected Edge Cases & Challenges
 
-AI-generated faces and deepfake videos are everywhere today. In this project, you will build a **Deepfake Detection Web App** that takes an image or short video, extracts faces frame-by-frame, and predicts whether the media is **Real or AI-Manipulated**, highlighting suspicious confidence scores.
+- **Multiple faces in a single frame:** Still deciding between scoring only the largest/primary face or flagging the media if any detected face looks fake.
+- **Video compression artifacts:** Re-encoded videos (like WhatsApp or social media downloads) add blur and blockiness that can look like manipulation and cause false positives.
+- **Inference speed in the web app:** Running a neural network on every frame of a 30 fps video is too slow on CPU, so I plan to sample N evenly spaced frames per video instead.
 
-**1st-Year Friendly Approach:** You do **not** need to train massive Vision Transformers from scratch! You will start by learning how face detection and pre-trained deep learning models work (using HuggingFace / PyTorch), build an end-to-end **Streamlit or Gradio web app**, and then optionally fine-tune or compare two models in Week 3.
+## Evaluation Plan
 
-### 🎯 Pre-requisites & What You’ll Learn
+Accuracy alone can be misleading if a detector flags too many real videos as fake, so I plan to track:
+- **False Positive Rate (FPR)** on real images/videos (especially compressed ones)
+- **Inference Time per frame** to keep the Streamlit app responsive
+- **Confusion Matrix & Accuracy** on a small benchmark subset (e.g., FaceForensics++ or Celeb-DF samples)
 
-- **Pre-requisites:** Basic Python. Curiosity about AI & Computer Vision—all ML/PyTorch basics are covered in Week 1!
-- **What You’ll Learn:** Video/image processing with OpenCV, face cropping (MediaPipe/MTCNN), using pre-trained CNN/ViT deepfake classifiers from HuggingFace, evaluating accuracy/false positives, and deploying an interactive AI demo.
-### 📅 4-Week Roadmap (Learn + Build)
+## 4-Week Milestone Checklist
 
-- **Week 1 — Python CV & ML Foundations (Learn)**
-    - Set up Python, Google Colab (free GPU!), OpenCV, and PyTorch/HuggingFace `transformers`.
-    - Learn how images are represented as tensors and how CNNs / Vision Transformers classify images.
-    - *Milestone:* Load a sample video, extract frames, and crop faces automatically using OpenCV/MediaPipe.
-- **Week 2 — Pre-Trained Detector MVP (Core MVP)**
-    - Run an open-source pre-trained deepfake image/face classifier (from HuggingFace) on cropped faces.
-    - Build a simple **Streamlit** app where a user uploads an image and gets a Real vs. Fake confidence score.
-    - *Milestone:* Working image deepfake detector web app.
-- **Week 3 — Video Analysis & Model Comparison (Tinker Twist)**
-    - Extend the pipeline to short videos: sample N frames, run face detection + classification on each, and aggregate scores across time.
-    - Test on a small public benchmark subset (e.g., FaceForensics++ samples or Celeb-DF) and visualize where the model succeeds or fails.
-    - *Milestone:* Video-ready detector + accuracy/confusion matrix report.
-- **Week 4 — Polish, Deploy & Demo**
-    - Deploy your app to **HuggingFace Spaces** or **Streamlit Cloud** (free!).
-    - Write a clear README explaining the pipeline and record your 2-minute demo video.
-
----
-
-### 📚 Learning & Implementation Resources
-
-- **Deep Learning Basics (Beginner-Friendly):** 3Blue1Brown — Neural Networks · PyTorch 60-Minute Blitz
-- **Pre-Trained Models & Hosting:** HuggingFace Transformers Docs · Streamlit Quickstart
-- **Face Extraction:** MediaPipe Face Detector (Python)
-- **Datasets (Small Samples):** Kaggle Deepfake Detection Datasets
-
----
-
-### 📦 Deliverables
-
-- [ ]  End-to-end face-extraction + Real/Fake classification pipeline (image + short video)
-- [ ]  Deployed Streamlit / HuggingFace Spaces web app
-- [ ]  GitHub repo with accuracy notes + 2-minute demo video
+- [ ] **Week 1:** Set up Python environment, extract frames with OpenCV, and crop faces with MediaPipe.
+- [ ] **Week 2:** Hook up a pre-trained HuggingFace classifier and build the single-image Streamlit MVP.
+- [ ] **Week 3:** Add video frame sampling, score aggregation, CNN vs. ViT comparison, and evaluation metrics.
+- [ ] **Week 4:** Polish the UI, deploy to Streamlit Cloud or HuggingFace Spaces, and record a 2-minute demo video.
