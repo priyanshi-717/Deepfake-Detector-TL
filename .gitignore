@@ -34,3 +34,9 @@ dataset/
 # OS
 .DS_Store
 Thumbs.db
+
+# Include the YuNet face detection model
+!models/face_detection_yunet.onnx
+
+# Ignore unused MediaPipe model
+*.tflite
