@@ -34,3 +34,8 @@ dataset/
 # OS
 .DS_Store
 Thumbs.db
+*.mp4
+*.avi
+__pycache__/
+*.tflite
+sample.jpg
