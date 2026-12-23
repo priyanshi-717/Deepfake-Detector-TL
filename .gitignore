@@ -18,6 +18,7 @@ env/
 *.pth
 *.pt
 *.onnx
+*.tflite
 
 # Datasets & generated outputs
 data/
