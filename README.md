@@ -84,5 +84,19 @@ Built the end-to-end computer vision preprocessing pipeline (`week1/week1_pipeli
 
 ### How to Run
 1. Open `week1/week1_pipeline.ipynb` in Google Colab.
-2. Upload a sample `.mp4` video to Colab session storage and update `video_path` in Cell 3 if needed.
+2. The sample image and video are already in week1/samples/. The first cell clones this repo, so no upload is needed.
 3. Run all cells sequentially (`Runtime → Run all`) to generate extracted frames, annotated bounding-box previews, and cropped face images.
+
+### Sample Outputs
+Annotated frames (green box = detected face) and cropped faces:
+
+![annotated](week1/outputs/annotated/annotated_frame_0000.jpg)
+![face](week1/outputs/faces/frame_0000_face_0.jpg)
+
+### Experiment: frame sampling
+- 1 frame per second: 14 frames
+- 1 frame every 10 frames: 33 frames
+
+### Limitations
+- BlazeFace short-range works best for faces within about 2 m. Small or distant faces may be missed.
+- Frames with no detected face are skipped.
