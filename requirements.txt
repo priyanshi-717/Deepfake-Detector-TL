@@ -1,0 +1,8 @@
+tensorflow==2.22.0
+mediapipe==1.4.0
+opencv-python>=4.12,<5
+numpy>=2.0,<3
+pillow>=10,<13
+pandas>=2.2,<4
+matplotlib>=3.8,<4
+streamlit>=1.47,<2
