@@ -8,3 +8,5 @@ outputs/frames/*
 !outputs/frames/.gitkeep
 outputs/faces/*
 !outputs/faces/.gitkeep
+checkpoints/
+*.pt
