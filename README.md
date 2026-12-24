@@ -98,3 +98,46 @@ Image / Video
 - Write the final README with results, screenshots and limitations
 - Record a 2-minute demo video
 - Test with files I've never used and fix anything that breaks
+
+---
+
+## Week 1 Implementation
+
+### What Was Built
+- `notebooks/01_image_basics.ipynb` — Image loading with OpenCV, BGR ↔ RGB conversion, resizing, cropping, and step-by-step conversion to normalized PyTorch tensors `(1, C, H, W)`.
+- `notebooks/02_video_frames.ipynb` — Video loading with `cv2.VideoCapture`, metadata inspection, and frame extraction (1 FPS, fixed interval, and evenly spaced `N` frames).
+- `notebooks/03_face_pipeline.ipynb` — Face detection using MediaPipe `FaceDetector` (Tasks API), bounding-box visualization, `+25%` margin square cropping (`224x224`), and no-face / invalid-crop handling.
+- `src/frames.py` & `src/face_detect.py` — Reusable Python modules for frame extraction, face detection, and safe cropping.
+- `run.py` — Command-line pipeline (`Video → Frame Extraction → Face Detection → Face Cropping → Saved Faces`).
+
+### Libraries Used
+- `opencv-python` — Image/video I/O, color conversion, resizing, and cropping
+- `mediapipe` — `FaceDetector` (Tasks API with `blaze_face_short_range.tflite`)
+- `torch` & `numpy` — Tensor representation and array operations
+- `matplotlib` & `pillow` — Visualization and image handling
+- `notebook` — Interactive Jupyter notebooks
+
+### Setup & Installation
+```bash
+python -m pip install -r requirements.txt
+```
+
+### How to Run
+**1. Run the CLI pipeline on a video:**
+```bash
+python run.py --video path/to/video.mp4 --mode even --num-frames 16
+```
+Optional flags:
+- `--mode 1fps|fixed|even` (frame sampling strategy)
+- `--step 12` (frame interval when `--mode fixed`)
+- `--largest-only` (save only the largest face per frame)
+
+**2. Run the Jupyter notebooks:**
+```bash
+python -m notebook
+```
+Open `notebooks/01_image_basics.ipynb`, `notebooks/02_video_frames.ipynb`, and `notebooks/03_face_pipeline.ipynb`.
+
+### Sample Output
+![Face Detection Demo](outputs/screenshots/face_detection_demo.png)
+
