@@ -61,3 +61,227 @@ AI-generated faces and deepfake videos are everywhere today. In this project, yo
 - [ ]  End-to-end face-extraction + Real/Fake classification pipeline (image + short video)
 - [ ]  Deployed Streamlit / HuggingFace Spaces web app
 - [ ]  GitHub repo with accuracy notes + 2-minute demo video
+
+---
+
+# Week 1: Face Extraction Pipeline
+
+**By:** Gunakala Piyoosh Pranav (24114038)
+
+```
+Input video → Frame extraction → Face detection → Face cropping → Saved face images
+```
+
+## How it works
+
+1. **Frames:** OpenCV reads the video and keeps one frame per second (`step = fps × seconds`).
+2. **Detection:** MediaPipe BlazeFace finds faces. It shrinks its input to 128 × 128, so small faces get lost in a wide frame. We therefore also search overlapping square tiles, then remove duplicate boxes using IoU.
+3. **No face:** the frame is counted and skipped.
+4. **Cropping:** the box is made 50% bigger and square, then moved back inside the frame if needed. The face is never stretched.
+5. **Saving:** each crop is resized to 224 × 224, the usual input size for pre-trained CNNs and ViTs.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `notebooks/week1_pipeline.ipynb` | Images, tensors, video, detection and cropping, explained cell by cell |
+| `notebooks/week1_cnn_and_vit.ipynb` | How CNNs, ViTs and pre-trained models work, with small demos |
+| `src/face_pipeline.py` | The full pipeline as a script |
+| `src/download_assets.py` | Downloads the face model and sample videos (about 22 MB) |
+| `src/check_setup.py` | Checks that every library is installed |
+| `src/check_gpu.py` | Compares GPU and CPU speed and watches the GPU temperature |
+
+## How to run
+
+Tested with Python 3.11 on Windows.
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate            # Linux/Mac: source .venv/bin/activate
+pip install -r requirements.txt
+python src/download_assets.py
+python src/face_pipeline.py data/samples/face-demographics-walking.mp4
+```
+
+Use `--every 0.5` to take a frame every half second. Results are saved in `outputs/<video name>/` as `frames/`, `boxes/` and `faces/`.
+
+Open the notebooks in VS Code or Jupyter. Run `week1_pipeline.ipynb` first.
+
+**Optional: use an NVIDIA GPU.** Week 1 does not need it. This build needs a driver that supports CUDA 13.2 or newer (`nvidia-smi` shows the version).
+
+```bash
+pip install torch==2.15.0+cu132 torchvision==0.29.1+cu132 --index-url https://download.pytorch.org/whl/cu132 --extra-index-url https://pypi.org/simple
+python src/check_gpu.py
+```
+
+## Results
+
+One frame per second, on two sample videos:
+
+| Video | Frames | Faces (whole frame only) | Faces (with tiles) | Frames with no face found |
+|---|---|---|---|---|
+| `face-demographics-walking.mp4` | 61 | 4 | **15** | 51 |
+| `head-pose-face-detection-female.mp4` | 135 | 135 | 135 | 0 |
+
+Many of the 51 frames show an empty corridor. In the others, people are too far away to be detected.
+
+**Tiles find faces that the whole-frame search misses**
+
+![Detection without and with tiles](screenshots/tiles_comparison.png)
+
+**From the detected box to the final crop**
+
+![Crop steps](screenshots/crop_steps.png)
+
+**Saved faces**
+
+![Faces from the walking video](screenshots/faces_walking.png)
+![Faces from the head-pose video](screenshots/faces_head_pose.png)
+
+## Libraries
+
+OpenCV (images and video), MediaPipe (face detection), PyTorch and torchvision (tensors and models), NumPy (arrays), Matplotlib (plots).
+
+## Limits
+
+- Faces far from the camera are still missed.
+- Only two indoor videos were tested.
+
+Sample videos: [Intel IoT DevKit sample-videos](https://github.com/intel-iot-devkit/sample-videos), CC BY 4.0. Frames were cropped, resized and marked with boxes.
+
+---
+
+# Week 2: Image Deepfake Detector (MVP)
+
+**By:** Gunakala Piyoosh Pranav (24114038)
+
+```
+Input image → Face detection → Face cropping → Preprocessing → Deepfake classifier → Real / Fake scores
+```
+
+## The model
+
+[`dima806/deepfake_vs_real_image_detection`](https://huggingface.co/dima806/deepfake_vs_real_image_detection) (Apache-2.0)
+
+| | |
+|---|---|
+| Architecture | ViT-B/16 (`ViTForImageClassification`), 86 million weights, started from `google/vit-base-patch16-224-in21k` |
+| Trained on | [deepfake and real images](https://www.kaggle.com/datasets/manjilkarki/deepfake-and-real-images): 190,000 face crops (256 × 256) made from [OpenForensics](https://zenodo.org/record/5528418), real photos with faces swapped or edited |
+| Input | RGB, resized to 224 × 224, normalised with mean 0.5 and std 0.5 (the model's own processor does this) |
+| Output | 2 logits; softmax turns them into probabilities. `0 = Real`, `1 = Fake` |
+| Card's warning | the data is about 3 years old; newer generators may fool it |
+
+**Why this one.** It learned from **face crops**, which is what our Week 1 pipeline produces. It has clear Real/Fake labels and loads with standard Transformers code. I also compared four other popular deepfake models on the Hub:
+
+| Model | Why not |
+|---|---|
+| `prithivMLmods/Deep-Fake-Detector-v2-Model` | training data not named; only 9% right on OpenForensics faces, so its labels may be reversed |
+| `Wvolf/ViT_Deepfake_Detection` | no data source on the card; answers almost identical to dima806 |
+| `buildborderless/CommunityForensics-DeepfakeDet-ViT` | trained on whole AI-generated images, not faces; one output only |
+| `KoreaPeter/ms-eff-gcvit-*-ff-plus-plus` | access restricted, needs custom code |
+
+The accuracy on each card (92-99%) comes from the author's own test set, so I did not use it to choose.
+
+## The most important finding: crop size
+
+With Week 1's crop (box + 50%), the model called almost every **real** face **fake**. The training pictures show much more around the face: the picture is about **2.4 times** the face box. Matching that fixed it.
+
+Tested on 166 pictures from the training dataset (so only good for comparing crops, not for measuring accuracy):
+
+| Input given to the model | Right | Real faces called real | Fake faces called fake |
+|---|---|---|---|
+| Whole picture, as in training | 99% | 99% | 99% |
+| Crop, margin 0.5 (Week 1) | 75% | 37% | 100% |
+| Crop, margin 1.0 | 91% | 78% | 100% |
+| **Crop, margin 1.4 (used now)** | **99%** | **97%** | **100%** |
+
+So `src/detector.py` uses `CROP_MARGIN = 1.4`. The details are in `notebooks/week2_classifier.ipynb`, Part D.
+
+## How it works
+
+1. **Read the image** (`read_image`): Pillow opens it, turns phone photos upright, converts to RGB, and shrinks very large photos to at most 1600 px. A file that is not an image raises a clear error.
+2. **Find faces** (`detect_faces`, Week 1): BlazeFace with overlapping tiles.
+3. **Crop** (`model_crop`): Week 1's square crop with margin 1.4.
+4. **Classify** (`DeepfakeClassifier.predict`): processor → ViT → logits → softmax, all faces in one batch, on the GPU if there is one.
+5. **Decide** (`verdict`): **AI-Manipulated** if P(fake) ≥ 0.5, otherwise **Real**. Both probabilities are shown.
+6. **No face:** the app says so and skips the model. **Several faces:** each one is classified and shown separately, numbered from left to right.
+
+## Files added in Week 2
+
+| File | Purpose |
+|---|---|
+| `app.py` | Streamlit web app |
+| `src/detector.py` | Image → faces → Real/Fake scores; also a command-line tool |
+| `src/test_examples.py` | Collects 61 labelled test pictures and saves every prediction |
+| `notebooks/week2_classifier.ipynb` | Model choice, inference step by step, the crop experiment, observations, explained cell by cell |
+| `results/week2_test_examples.csv` | Every test prediction |
+| `src/face_pipeline.py` | `crop_face` now takes a `margin` (default unchanged) |
+
+## How to run
+
+```bash
+pip install -r requirements.txt
+python src/download_assets.py          # face model + Week 1 videos, if not done yet
+streamlit run app.py                   # opens http://localhost:8501
+```
+
+The first start downloads the classifier (about 340 MB) and can take a minute or two. After that it is fast.
+
+From the command line:
+
+```bash
+python src/detector.py photo.jpg another.png --save outputs/week2
+python src/test_examples.py            # downloads about 300 MB of test pictures the first time
+```
+
+## Screenshots
+
+**A fake from the training dataset: two faces, both caught**
+
+![Two fake faces](screenshots/week2_fake_two_faces.jpg)
+
+**A real face**
+
+![Real face](screenshots/week2_real_face.jpg)
+
+**Several people in one frame (Week 1 video)**
+
+![Several faces](screenshots/week2_several_faces.jpg)
+
+**No face, and a file that is not an image**
+
+![No face](screenshots/week2_no_face.jpg)
+![Invalid file](screenshots/week2_invalid_file.jpg)
+
+**A mistake: a real woman from the Week 1 video called fake with 99.6% confidence**
+
+![Real face called fake](screenshots/week2_wrong_real_called_fake.jpg)
+
+## Test examples
+
+`src/test_examples.py` ran the full pipeline on 61 pictures in three groups. This is far too few to measure accuracy. It only shows where the model seems to work and where it does not.
+
+| Group | What it is | Faces | Right |
+|---|---|---|---|
+| OpenForensics, real | from the model's own dataset (it may have seen them) | 13 | 11 |
+| OpenForensics, fake | same | 12 | 12 |
+| StyleGAN, real | FFHQ photos ([140k Real and Fake Faces](https://huggingface.co/datasets/TheKernel01/140k-Real-and-Fake-Faces)) | 10 | 4 |
+| StyleGAN, fake | StyleGAN-generated faces, a kind of fake it never saw | 10 | 7 |
+| Week 1 videos, real | one frame every 10 s; the 7 walking-video frames had no face | 14 | 7 |
+
+## Observations
+
+- **Good on its own kind of picture.** On OpenForensics faces it was right 23 times out of 25, but these may be pictures it was trained on.
+- **About a coin toss on anything new.** StyleGAN fakes and FFHQ photos: 11 of 20 right.
+- **Real webcam faces are often called fake.** Half of the real head-pose frames were called fake. The same woman flips between Real (27% fake) and AI-Manipulated (100% fake) 50 seconds apart.
+- **High confidence does not mean correct.** Most wrong answers were 90-99% confident.
+- **Preprocessing mattered most.** The wrong crop size turned a working model into one that called real faces fake.
+- **For Week 3:** combine scores from many video frames instead of trusting one, and compare models on a proper benchmark before trusting any of them.
+
+## Limits
+
+- One model, trained on one dataset. It does not generalise to new generators or to ordinary webcam footage.
+- The 0.5 threshold was not tuned.
+- Far-away faces are still missed by the face detector (Week 1).
+
+Credits: [OpenForensics](https://zenodo.org/record/5528418) (CC BY 4.0) faces in the screenshots and notebook; [140k Real and Fake Faces](https://huggingface.co/datasets/TheKernel01/140k-Real-and-Fake-Faces) for test pictures (kept out of the repository); Week 1 sample videos as above.
