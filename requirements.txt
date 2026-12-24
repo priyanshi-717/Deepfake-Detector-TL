@@ -1,0 +1,9 @@
+opencv-python
+mediapipe
+numpy
+torch
+torchvision
+transformers
+pillow
+streamlit
+matplotlib
