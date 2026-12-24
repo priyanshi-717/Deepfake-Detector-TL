@@ -1,4 +1,3 @@
-
 # Python
 __pycache__/
 *.py[cod]
@@ -18,11 +17,33 @@ env/
 *.pth
 *.pt
 *.onnx
+*.tflite
 
-# Datasets
-data/
+# Datasets and local media
+data/input/*
+!data/input/.gitkeep
+data/output/*
+!data/output/.gitkeep
+!data/output/example_output/
+!data/output/example_output/**
+data/output/runs/
 dataset/
 *.zip
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.webm
+
+# Generated runtime output images
+data/output/runs/**/*.jpg
+data/output/runs/**/*.jpeg
+data/output/runs/**/*.png
+
+# Temporary files
+*.tmp
+*.temp
+*.log
 
 # Environment variables
 .env
