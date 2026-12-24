@@ -138,6 +138,4 @@ python -m notebook
 ```
 Open `notebooks/01_image_basics.ipynb`, `notebooks/02_video_frames.ipynb`, and `notebooks/03_face_pipeline.ipynb`.
 
-### Sample Output
-![Face Detection Demo](outputs/screenshots/face_detection_demo.png)
 
