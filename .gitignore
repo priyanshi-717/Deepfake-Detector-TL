@@ -18,10 +18,13 @@ env/
 *.pth
 *.pt
 *.onnx
+*.tflite
 
-# Datasets
+# Datasets & generated outputs
 data/
 dataset/
+outputs/frames/
+outputs/faces/
 *.zip
 
 # Environment variables

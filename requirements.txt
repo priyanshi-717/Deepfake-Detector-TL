@@ -1,0 +1,8 @@
+# Week 1: Core Computer Vision & Notebooks
+opencv-python>=5.1.0
+mediapipe>=1.4.0
+torch>=2.14.0
+numpy>=2.5.0
+pillow>=13.0.0
+matplotlib>=3.11.0
+notebook>=7.7.0
