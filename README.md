@@ -61,3 +61,49 @@ AI-generated faces and deepfake videos are everywhere today. In this project, yo
 - [ ]  End-to-end face-extraction + Real/Fake classification pipeline (image + short video)
 - [ ]  Deployed Streamlit / HuggingFace Spaces web app
 - [ ]  GitHub repo with accuracy notes + 2-minute demo video
+
+## week 1 progress -------------------
+# Deepfake Detector — Week 1: Video Processing, Face Detection & Tensor Pipeline
+
+This repository implements the Week 1 preprocessing pipeline for a deepfake detection project. It takes a raw video file, extracts frames, detects and crops human faces, and converts a frame into a normalized PyTorch tensor ready for deep learning models.
+
+End-to-End Pipeline:
+`Input Video (sample_video.mp4) → Frame Extraction (frames/) → Face Detection & Cropping (faces/ & outputs/) → PyTorch Tensor (Image_processing.py)`
+
+---
+
+## Project Structure
+
+```text
+Deepfake-Detector-TL/
+├── video_to_frame.py       # Reads a video and extracts 1 frame per second
+├── face_detection.py       # Finds faces, draws bounding boxes, and saves cropped faces
+├── Image_processing.py     # Converts an image into a normalized PyTorch tensor
+├── requirements.txt        # Core Python dependencies
+├── sample_video.mp4        # Input test video (kept out of Git if large)
+├── frames/                 # Output: extracted video frames (.jpg)
+├── faces/                  # Output: cropped face images (.jpg)
+└── outputs/                # Output: frames with green bounding boxes drawn (.jpg) 
+
+## Setup & How to Run
+
+### 1. Prerequisites
+* Python 3.10+ (or Anaconda/Miniconda)
+* Place your test files in the project root folder (`Deepfake-Detector-TL/`):
+  * `sample_video.mp4` — A short video clip (10–15 seconds) containing a clear face.
+  * `sample.jpg` — A sample image containing a face.
+
+### 2. Environment Setup
+1. **Create and activate the Conda environment:**
+   conda create -n deepfake_env python=3.11 -y
+   conda activate deepfake_env
+   then to run write the code in the terminal with the new sample
+
+# Step 1: Extract 1 frame per second from sample_video.mp4 into frames/
+python video_to_frame.py
+
+# Step 2: Detect, box, and crop faces from both sample.jpg and all images in frames/
+python face_detection.py
+
+# Step 3: Load a frame, convert BGR→RGB, resize to 224×224, and output a PyTorch tensor
+python image_processing.py
