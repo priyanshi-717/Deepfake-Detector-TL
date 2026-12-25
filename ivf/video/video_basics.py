@@ -119,4 +119,3 @@ cap.release()
 print("Frames extracted:", len(frames))
 print("Frames saved in:", output_dir)
 print("Video processing completed!")
-

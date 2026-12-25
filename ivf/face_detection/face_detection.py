@@ -78,12 +78,9 @@ options = FaceDetectorOptions(
 
 
 # CREATE LARGER FACE CROP
-
-
 def create_face_crop(image, x1, y1, x2, y2):
 
     height, width = image.shape[:2]
-
     face_width = x2 - x1
     face_height = y2 - y1
 
@@ -98,7 +95,6 @@ def create_face_crop(image, x1, y1, x2, y2):
     )
 
     crop_size = max(crop_size, 160)
-
     # Keep crop square and inside original image
     crop_size = min(crop_size, width, height)
 
@@ -123,12 +119,14 @@ def create_face_crop(image, x1, y1, x2, y2):
 #  PROCESS ONE FRAME
 
 
-def detect_faces(image, filename, detector):
+# PROCESS ONE IMAGE - WEEK 2 REUSABLE FUNCTION
 
-    print("\nProcessing:", filename)
+def detect_faces_in_image(image, detector):
+
+    if image is None or image.size == 0:
+        raise ValueError("Invalid or empty image.")
 
     height, width = image.shape[:2]
-
     annotated = image.copy()
 
     image_rgb = cv2.cvtColor(
@@ -142,18 +140,15 @@ def detect_faces(image, filename, detector):
     )
 
     results = detector.detect(mp_image)
-
     detections = results.detections or []
+
+    face_results = []
 
     print("Faces detected:", len(detections))
 
-    saved_count = 0
-
-    # Process every detected face
     for i, detection in enumerate(detections):
 
         confidence = detection.categories[0].score
-
         bbox = detection.bounding_box
 
         x1 = max(0, bbox.origin_x)
@@ -165,11 +160,6 @@ def detect_faces(image, filename, detector):
         if x2 <= x1 or y2 <= y1:
             continue
 
-        print(
-            f"Face {i + 1}: confidence = {confidence:.3f}"
-        )
-
-        # Draw actual face box in green
         cv2.rectangle(
             annotated,
             (x1, y1),
@@ -178,18 +168,15 @@ def detect_faces(image, filename, detector):
             3
         )
 
-        # Create larger crop
-        cropped, coordinates = create_face_crop(
-            image,
-            x1, y1, x2, y2
+        cropped, crop_coordinates = create_face_crop(
+            image, x1, y1, x2, y2
         )
 
         if cropped.size == 0:
             continue
 
-        cx1, cy1, cx2, cy2 = coordinates
+        cx1, cy1, cx2, cy2 = crop_coordinates
 
-        # Draw expanded crop box in blue
         cv2.rectangle(
             annotated,
             (cx1, cy1),
@@ -198,51 +185,61 @@ def detect_faces(image, filename, detector):
             2
         )
 
-        # Save face
+        face_results.append({
+            "face_number": i + 1,
+            "crop": cropped,
+            "bbox": (x1, y1, x2, y2),
+            "crop_bbox": crop_coordinates,
+            "detection_confidence": confidence
+        })
+
+    return face_results, annotated
+
+
+# PROCESS ONE FRAME - WEEK 1 VIDEO WORKFLOW
+
+def detect_faces(image, filename, detector):
+
+    print("\nProcessing:", filename)
+
+    face_results, annotated = detect_faces_in_image(
+        image, detector
+    )
+
+    saved_count = 0
+
+    for face in face_results:
+
+        i = face["face_number"]
+        cropped = face["crop"]
+
         face_name = (
             f"{os.path.splitext(filename)[0]}"
-            f"_face_{i + 1}.jpg"
+            f"_face_{i}.jpg"
         )
 
-        face_path = os.path.join(
-            faces_dir,
-            face_name
-        )
+        face_path = os.path.join(faces_dir, face_name)
 
         if cv2.imwrite(
             face_path,
             cropped,
             [cv2.IMWRITE_JPEG_QUALITY, 95]
         ):
-
             print("Saved face:", face_path)
             saved_count += 1
-
         else:
             print("ERROR saving face:", face_path)
 
-  
-    # SAVE ANNOTATED FRAME
-   
+    annotated_path = os.path.join(annotated_dir, filename)
 
-    annotated_path = os.path.join(
-        annotated_dir,
-        filename
-    )
-
-    success = cv2.imwrite(
-        annotated_path,
-        annotated
-    )
-
-    if success:
+    if cv2.imwrite(annotated_path, annotated):
         print("Annotated frame saved:", annotated_path)
     else:
         print("ERROR saving annotated frame!")
 
     print("Faces saved in this frame:", saved_count)
 
-
+    return face_results
 
 #  PROCESS ALL EXTRACTED FRAMES
 

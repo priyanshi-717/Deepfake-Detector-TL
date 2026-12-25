@@ -34,3 +34,31 @@ dataset/
 # OS
 .DS_Store
 Thumbs.db
+
+# Additional model weights
+*.safetensors
+*.pth
+*.pt
+*.onnx
+
+# Deepfake datasets
+dataset_download/
+dataset_v2/
+
+# Model checkpoints and backups
+models/best_deepfake_model/
+models/best_deepfake_model_v1_backup/
+training_v2/checkpoints/
+training_v2/logs/
+
+# Generated test images and results
+test_images/
+test_results/
+pipeline_annotated.jpg
+prediction_face_1.jpg
+test.jpg
+test_annotated.jpg
+test_face_1.jpg
+
+# Backup files
+*backup.py
