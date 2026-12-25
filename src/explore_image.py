@@ -2,6 +2,8 @@ import sys
 import cv2
 import numpy as np
 import matplotlib.pyplot as plt
+import torch
+from torchvision import transforms
 
 IMAGE_PATH = "data/samples/face1.jpg"
 
@@ -84,3 +86,34 @@ stretched = cv2.resize(img, (224, 224), interpolation=cv2.INTER_AREA)
 # cv2.resize will stretch the image to fit the new size
 cv2.imwrite("data/samples/stretched_224.jpg",
             stretched)  # save stretched image
+
+# PART E image -> model ready tensor
+
+# resized (NumPy)                          model input (PyTorch)
+# (224, 224, 3)  uint8  0–255  BGR   ──►   [1, 3, 224, 224]  float32  ~-2..+2.6  RGB
+
+# OpenCV and NumPy store images channels last: for each pixel, its 3 colour values sit together.
+# PyTorch models expect channels first: the whole red plane, then the whole green plane,
+# then the whole blue plane.
+
+# Step 1: BGR -> RGB (models were trained on RGB images)
+resized_rgb = cv2.cvtColor(resized, cv2.COLOR_BGR2RGB)
+# Step 2: NumPy array -> PyTorch tensor
+t = torch.from_numpy(resized_rgb)
+# Step 3: channels-last (H, W, C) -> channels-first (C, H, W)
+print(f"from numpy : {t.shape}, dtype: {t.dtype}")
+t = t.permute(2, 0, 1)  # reorder channels to first dimension
+print(f" permuted : shape {t.shape}, dtype: {t.dtype}")
+# Step 4: uint8 0-255 -> float32 0-1
+t = t.float() / 255.0
+print(
+    f"scaled : dtype: {t.dtype}, min: {t.min().item():.4f}, max: {t.max().item():.4f}")
+# Step 5: normalise with ImageNet mean and std (one value per channel: R, G, B)
+mean = torch.tensor([0.485, 0.456, 0.406]).view(3, 1, 1)
+std = torch.tensor([0.229, 0.224, 0.225]).view(3, 1, 1)
+t = (t - mean) / std
+print(
+    f"normalised : min {t.min().item():.4f}, max {t.max().item():.4f}, mean {t.mean().item():.4f}")
+# Step 6: add the batch dimension (models take a batch of images)
+t = t.unsqueeze(0)
+print(f"final      : shape {t.shape}")
