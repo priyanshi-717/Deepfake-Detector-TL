@@ -1,5 +1,72 @@
 # Deepfake Detector
 
+## Week 1 implementation
+
+The local computer vision pipeline loads JPEG/PNG images, samples RGB frames from short MP4/AVI videos, and saves detected face crops. It uses Python 3.11, NumPy, and OpenCV 4.12 with the CPU YuNet 2023mar checkpoint. Face detection scores describe detections.
+
+### Local setup and demonstration
+
+Run these commands from the repository root in PowerShell. Replace the input paths with your local files and choose fresh output directories.
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe scripts/setup_yunet.py
+.\.venv\Scripts\python.exe -m scripts.extract_faces "C:\media\portrait.jpg" demo_outputs/image
+.\.venv\Scripts\python.exe -m scripts.extract_faces "C:\media\clip.avi" demo_outputs/video --frames 8 --max-crops 16
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m pip check
+```
+
+Local verification on December 16, 2026 returned **87 passing tests** and no broken requirements. Real model checks used a blank image and a public domain NASA portrait. The CLI saved one image crop and sampled three frames from a synthetic video, saving two of three detections under the requested cap. The video timestamps are estimates based on reported FPS. See the [Phase 2 record](docs/phases/PHASE_02.md) for provenance, optional smoke test fixtures, and limits.
+
+For optional Windows ML smoke tests and the reviewed Colab CPU demonstration, see the [local ML setup](docs/WEEK_1_ML_SETUP.md) and [Colab guide](docs/COLAB_WEEK_1.md).
+
+## Local image detection app
+
+The Streamlit app accepts a JPEG or PNG up to 4 MiB, 2,048 pixels per side
+and 2 megapixels. OpenCV decodes the image to RGB, YuNet detects up to
+10 faces, and the pinned CPU ViT scores each crop through the reusable
+image pipeline. The app displays the original image, crops and per-face
+Real/Fake scores. Equal scores display a tie. A no-face result skips inference.
+
+### Windows x64 setup
+
+From the repository root in PowerShell, use CPython 3.11 and the
+project-local environment:
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-ml.txt
+.\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r requirements-app.txt
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+Open `http://127.0.0.1:8501` locally. Before choosing **Analyze Image**,
+provision the pinned YuNet ONNX file at
+`models/yunet/face_detection_yunet_2023mar.onnx` and the three ViT files
+under `.development/batch_3_3/artifacts/`. See the [local setup guide](docs/LOCAL_IMAGE_APP.md)
+and [artifact manifest details](docs/phases/PHASE_04.md). The app loads
+local artifacts on demand and performs inference on CPU. The selected Hugging Face model is `shunda012/vit-deepfake-detector`, pinned to revision `2e4603843cfc4f3458cfe3f672cdb22869c89a3e`.
+
+### Actual application demonstration
+
+![Real-model output for one face in the NASA astronaut portrait](docs/images/phase_05/actual-astronaut.png)
+
+NASA public-domain astronaut portrait. The pinned model displayed Real
+0.9839 and Fake 0.0161 for the detected crop. The
+[Phase 5 record](docs/phases/PHASE_05.md) includes the two-face and no-face
+screenshots and records all three controlled cases.
+
+These cases passed local verification. No genuinely deepfake face was
+evaluated. The scores are uncalibrated and cannot establish authenticity.
+Training normalization, benchmark accuracy, mentor model approval and
+deployment licensing remain unresolved. Video scoring and deployment
+are later milestones. Follow the [contribution guide](Contributing.md)
+for submissions.
+
 ## Installation
 
 Clone the repository:
