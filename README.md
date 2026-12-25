@@ -1,21 +1,6 @@
 # Deepfake Detector
 
-## Installation
-
-Clone the repository:
-
-```bash
-git clone https://github.com/priyanshi-717/Deepfake-Detector-TL.git
-cd Deepfake-Detector-TL
-```
-
-Install dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
-
+## I have currently retained the Mentor's description. Scroll down to find mine.
 
 ### 📖 Detailed Description
 
@@ -61,3 +46,389 @@ AI-generated faces and deepfake videos are everywhere today. In this project, yo
 - [ ]  End-to-end face-extraction + Real/Fake classification pipeline (image + short video)
 - [ ]  Deployed Streamlit / HuggingFace Spaces web app
 - [ ]  GitHub repo with accuracy notes + 2-minute demo video
+
+---
+
+## Individual Project
+
+**Name:** Kartikeyan PVJ  
+**Enrollment Number:** 24323028
+
+### Project Objective
+
+To develop an end-to-end deepfake detection application
+capable of identifying potentially manipulated faces in
+images and videos using computer vision and deep learning.
+
+### Project Status
+
+- [x] Week 1 — Computer Vision and Deep Learning Foundations
+- [ ] Week 2 — Pre-trained Deepfake Classification
+- [ ] Week 3 — Video Analysis and Model Evaluation
+- [ ] Week 4 — Web Application Deployment
+
+---
+
+## Week 1 — Foundations and Face Extraction
+
+### Overview
+
+The first week focuses on understanding fundamental
+computer vision and deep learning concepts and developing
+a reusable face extraction pipeline for images and videos.
+
+The implemented pipeline automatically samples video frames,
+detects faces using MediaPipe BlazeFace, extracts padded
+face regions, and saves them for subsequent deepfake
+classification.
+
+### Concepts Covered
+
+- Digital image representation and pixel manipulation
+- Image resizing, cropping and colour conversion
+- NumPy arrays and PyTorch tensors
+- Image convolution and filtering
+- Convolutional Neural Networks (CNNs)
+- Vision Transformers (ViTs)
+- Pre-trained models and transfer learning
+- Video processing and frame extraction
+- Face detection and facial keypoints
+- Bounding box clipping and padded face extraction
+
+### Libraries Used
+
+| Library | Purpose |
+|---------|---------|
+| OpenCV | Image processing, video decoding and frame extraction |
+| NumPy | Pixel manipulation and numerical operations |
+| PyTorch | Tensor operations and CNN/ViT implementations |
+| Torchvision | Deep learning model and image utilities |
+| MediaPipe | Pre-trained face detection and facial keypoints |
+| Matplotlib | Image and patch visualization |
+| Pathlib | Platform-independent file path management |
+| Argparse | Command-line argument handling |
+| Datetime | Unique output directories for processing runs |
+
+### Project Structure
+
+```text
+Deepfake-Detector-TL/
+├── week1/
+│   ├── fundamentals/
+│   │   └── Image processing, tensors, CNN and ViT scripts
+│   ├── experiments/
+│   │   └── Video processing and face extraction scripts
+│   ├── models/
+│   │   └── Downloaded face detection model
+│   ├── sample_inputs/
+│   │   └── Local input images and videos
+│   ├── outputs/
+│   │   └── Generated frames and face crops
+│   ├── screenshots/
+│   │   └── Selected demonstration outputs
+│   ├── display_utils.py
+│   └── face_extraction.py
+├── check_setup.py
+├── requirements.txt
+├── .gitignore
+└── README.md
+```
+
+The model and generated output directories are excluded
+from version control. Local sample media is ignored,
+except for any intentionally tracked demonstration image.
+
+### Face Extraction Pipeline
+
+```mermaid
+flowchart TD
+    A[Input Video] --> B[OpenCV Video Decoding]
+    B --> C[Frame Sampling]
+    C --> D[BGR to RGB Conversion]
+    D --> E[MediaPipe BlazeFace Detector]
+    E --> F{Faces Detected?}
+    F -->|Yes| G[Bounding Box Extraction]
+    G --> H[Padding and Boundary Clipping]
+    H --> I[Face Cropping]
+    I --> J[Save Lossless PNG Images]
+    F -->|No| K[Skip Face Extraction]
+    J --> L[Processing Summary]
+    K --> L
+```
+
+### Features Implemented
+
+- Image loading and preprocessing
+- Fixed-interval video frame extraction
+- Batch image and video processing
+- Face detection using a pre-trained BlazeFace model
+- Facial bounding box and keypoint visualization
+- Safe face cropping with configurable padding
+- Handling frames without detected faces
+- Multiple video input support
+- Configurable frame sampling intervals
+- Lossless PNG face extraction
+- Unique output directories for each video processing run
+- Processing statistics and face detection coverage
+- Shared image display utility for large images
+
+---
+
+## Setup Instructions
+Developed and tested using Python 3.13.0 on Windows
+with CPU-based PyTorch.
+### 1. Create a Virtual Environment
+
+```bash
+python -m venv .venv
+```
+
+Activate on Windows PowerShell:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+Activate on Linux or macOS:
+
+```bash
+source .venv/bin/activate
+```
+
+### 2. Install Dependencies
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### 3. Download the Face Detection Model
+
+The project uses the MediaPipe BlazeFace Short Range model.
+
+Windows PowerShell:
+
+```powershell
+New-Item -ItemType Directory -Force week1/models
+
+Invoke-WebRequest -Uri "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite" -OutFile "week1/models/blaze_face_short_range.tflite"
+```
+
+Linux or macOS:
+
+```bash
+mkdir -p week1/models
+
+curl -L "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite" -o week1/models/blaze_face_short_range.tflite
+```
+
+### 4. Prepare Sample Inputs
+
+Create the `week1/sample_inputs/` directory if it does not
+already exist.
+
+Place a sample image and video inside it using the
+following filenames for the demonstration scripts:
+
+- `sample.jpg`
+- `sample.mp4`
+
+Use media containing clearly visible faces that you
+have permission to process.
+
+---
+
+## Usage
+
+Run the following commands from the repository root.
+
+### Image Processing
+
+```bash
+python week1/fundamentals/01_image_basics.py
+```
+
+### CNN Fundamentals
+
+```bash
+python week1/fundamentals/09_cnn_basics.py
+```
+
+### Vision Transformer Fundamentals
+
+```bash
+python week1/fundamentals/11_vit_basics.py
+```
+
+The CNN and ViT scripts demonstrate model architecture
+and tensor transformations. They are educational
+implementations, not trained deepfake classifiers.
+
+### Video Frame Extraction
+
+```bash
+python week1/experiments/14_frame_extraction.py
+```
+
+### Face Detection
+
+```bash
+python week1/experiments/16_face_detection.py
+```
+
+### Facial Keypoints
+
+```bash
+python week1/experiments/17_facial_keypoints.py
+```
+
+### Padded Face Cropping
+
+```bash
+python week1/experiments/21_padded_face_cropping.py
+```
+
+### Complete Video Face Extraction Pipeline
+
+```bash
+python week1/face_extraction.py --video week1/sample_inputs/sample.mp4
+```
+
+### Multiple Video Processing
+
+```bash
+python week1/face_extraction.py --video week1/sample_inputs/sample.mp4 week1/sample_inputs/sample2.mp4
+```
+
+Provide the actual paths to the videos being processed.
+
+### Custom Sampling Interval and Padding
+
+```bash
+python week1/face_extraction.py --video week1/sample_inputs/sample.mp4 --interval 0.5 --padding 0.2
+```
+
+| Argument | Description | Default |
+|----------|-------------|---------|
+| --video | One or more input video paths | None |
+| --interval | Sampling interval in seconds | 1.0 |
+| --padding | Additional context on each side of the face | 0.2 |
+
+### Batch Face Extraction from Images
+
+First generate video frames:
+
+```bash
+python week1/experiments/14_frame_extraction.py
+```
+
+Then process the extracted frames:
+
+```bash
+python week1/face_extraction.py
+```
+
+### Command-Line Help
+
+```bash
+python week1/face_extraction.py --help
+```
+
+---
+
+## Generated Outputs
+
+The extracted video faces are stored in:
+
+```text
+week1/outputs/video_faces/
+└── video_name.mp4/
+    └── run_timestamp/
+        ├── frame_000000/
+        │   └── face_001.png
+        └── frame_000030/
+            └── face_001.png
+```
+
+Frame indices and the number of extracted faces depend
+on the input video, sampling interval and detection results.
+
+The pipeline reports:
+
+- Total decoded frames
+- Sampled frames
+- Frames containing detected faces
+- Total face detections
+- Valid face crops
+- Successfully saved faces
+- Face detection coverage
+
+Detection coverage represents the percentage of sampled
+frames containing at least one detected face. It is not
+a measure of deepfake classification accuracy.
+
+---
+
+## Sample Results
+
+### Image Face Detection
+
+![Face Detection](week1/screenshots/01_image_face_detection.png)
+
+### Facial Keypoints
+
+![Facial Keypoints](week1/screenshots/02_facial_keypoints.png)
+
+### Padded Face Extraction
+
+![Padded Face Crop](week1/screenshots/03_padded_face_crop.png)
+
+### Video Frame Extraction
+
+![Extracted Video Frame](week1/screenshots/04_video_frame_extraction.jpg)
+
+### Video Face Extraction
+
+![Extracted Video Face](week1/screenshots/05_video_face_crop.png)
+
+### End-to-End Pipeline Execution
+
+![Pipeline Summary](week1/screenshots/06_pipeline_summary.png)
+
+---
+
+## Current Limitations
+
+- BlazeFace Short Range may miss small, distant,
+  occluded or poorly illuminated faces.
+- Frame sampling may miss events between sampled frames.
+- Video timestamps are estimated using the reported FPS
+  and may be approximate for variable-frame-rate videos.
+- Face detection confidence is not deepfake confidence.
+- Faces appearing across multiple frames are not
+  tracked as unique identities.
+- Deepfake classification has not yet been implemented.
+
+---
+
+## Future Work
+
+- Integrate pre-trained deepfake classification models.
+- Apply model-specific preprocessing to extracted faces.
+- Generate Real/Fake predictions with confidence scores.
+- Compare CNN and Vision Transformer based classifiers.
+- Aggregate frame-level predictions into video-level results.
+- Evaluate performance using suitable benchmark datasets.
+- Develop and deploy an interactive web application.
+
+---
+
+## Week 1 Conclusion
+
+The foundational computer vision pipeline has been
+implemented, integrating video frame sampling, face
+detection, padded face cropping and automated face
+extraction.
+
+This implementation establishes the preprocessing
+foundation required for the next stage of the project:
+pre-trained deepfake classification.
