@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 from typing import Iterable, Sequence
 
 import torch
@@ -55,8 +56,13 @@ MODEL_REGISTRY: dict[str, ModelConfig] = {
 DEFAULT_PRIMARY_MODEL = "community_vit"
 DEFAULT_SECONDARY_MODEL = "siglip_v1"
 
-_FAKE_LABEL_TOKENS = ("fake", "deepfake", "ai", "synthetic", "spoof", "manipulated")
-_REAL_LABEL_TOKENS = ("real", "realism", "authentic", "genuine", "human")
+_FAKE_LABEL_TOKENS = frozenset(
+    {"fake", "deepfake", "ai", "synthetic", "spoof", "manipulated", "generated"}
+)
+_REAL_LABEL_TOKENS = frozenset(
+    {"real", "realism", "authentic", "genuine", "human", "natural", "pristine"}
+)
+_NEGATION_TOKENS = frozenset({"non", "not", "no"})
 
 
 @dataclass(frozen=True)
@@ -82,6 +88,37 @@ def resolve_device(preferred: str | None = None) -> torch.device:
     return torch.device("cpu")
 
 
+def _classify_label(label: str) -> str | None:
+    """Classify a model label string as 'fake', 'real', or None via word boundaries."""
+    tokens = re.findall(r"[a-z0-9]+", label.strip().lower())
+    if not tokens:
+        return None
+    has_fake = False
+    has_real = False
+    negated = False
+    for tok in tokens:
+        if tok in _NEGATION_TOKENS:
+            negated = True
+            continue
+        if tok in _FAKE_LABEL_TOKENS:
+            if negated:
+                has_real = True
+            else:
+                has_fake = True
+        elif tok in _REAL_LABEL_TOKENS:
+            if negated:
+                has_fake = True
+            else:
+                has_real = True
+        else:
+            negated = False
+    if has_fake and not has_real:
+        return "fake"
+    if has_real and not has_fake:
+        return "real"
+    return None
+
+
 def normalize_fake_real_scores(
     raw_scores: dict[str, float],
     threshold: float = 0.5,
@@ -89,17 +126,25 @@ def normalize_fake_real_scores(
     """Map model-specific class labels onto standardized Fake/Real probabilities."""
     fake_mass = 0.0
     real_mass = 0.0
+    all_mass = 0.0
 
     for label, prob in raw_scores.items():
-        lowered = label.strip().lower()
-        if any(token in lowered for token in _FAKE_LABEL_TOKENS):
-            fake_mass += float(prob)
-        elif any(token in lowered for token in _REAL_LABEL_TOKENS):
-            real_mass += float(prob)
+        val = max(0.0, float(prob))
+        all_mass += val
+        kind = _classify_label(label)
+        if kind == "fake":
+            fake_mass += val
+        elif kind == "real":
+            real_mass += val
 
-    total = fake_mass + real_mass
-    if total > 0.0:
-        fake_prob = max(0.0, min(1.0, fake_mass / total))
+    matched_total = fake_mass + real_mass
+    if fake_mass > 0.0 and real_mass > 0.0:
+        fake_prob = fake_mass / matched_total
+    elif matched_total > 0.0:
+        # When one class label is unrecognized in a multi-class distribution, normalize
+        # against total mass so unmatched non-fake probability is preserved.
+        denom = all_mass if (len(raw_scores) >= 2 and all_mass > matched_total) else matched_total
+        fake_prob = fake_mass / denom
     elif len(raw_scores) == 2:
         # Fallback if a custom checkpoint uses generic LABEL_0 / LABEL_1 names.
         ordered = list(raw_scores.values())
@@ -107,9 +152,10 @@ def normalize_fake_real_scores(
     else:
         fake_prob = 0.5
 
-    real_prob = 1.0 - fake_prob
-    verdict = "Fake" if fake_prob >= threshold else "Real"
-    return round(fake_prob, 4), round(real_prob, 4), verdict
+    rounded_fake = round(max(0.0, min(1.0, fake_prob)), 4)
+    rounded_real = round(1.0 - rounded_fake, 4)
+    verdict = "Fake" if rounded_fake >= threshold else "Real"
+    return rounded_fake, rounded_real, verdict
 
 
 class DeepfakeDetector:
@@ -149,80 +195,113 @@ class DeepfakeDetector:
     def is_loaded(self) -> bool:
         return self._model is not None and self._processor is not None
 
-    def predict(self, image: Image.Image) -> ClassificationPrediction:
+    def predict(
+        self,
+        image: Image.Image,
+        threshold: float | None = None,
+    ) -> ClassificationPrediction:
         """Run inference on a single RGB face crop."""
-        return self.predict_batch([image])[0]
+        return self.predict_batch([image], threshold=threshold, batch_size=1)[0]
 
-    def predict_batch(self, images: Sequence[Image.Image]) -> list[ClassificationPrediction]:
-        """Run batched inference on one or more face crops."""
+    def predict_batch(
+        self,
+        images: Sequence[Image.Image],
+        threshold: float | None = None,
+        batch_size: int = 8,
+    ) -> list[ClassificationPrediction]:
+        """Run mini-batched inference on one or more face crops."""
         if not images:
             return []
+        if batch_size <= 0:
+            raise ValueError("batch_size must be positive")
         self.load()
         assert self._processor is not None and self._model is not None
 
-        rgb_images = [img.convert("RGB") for img in images]
-        inputs = self._processor(images=rgb_images, return_tensors="pt")
-        inputs = {k: v.to(self.device) for k, v in inputs.items()}
-
-        with torch.no_grad():
-            outputs = self._model(**inputs)
-            logits = outputs.logits.detach().cpu()
-
+        active_threshold = self.threshold if threshold is None else threshold
         id2label = getattr(self._model.config, "id2label", {}) or {}
+        label_0 = str(id2label.get(0, id2label.get("0", "Fake")))
+        invert_single_logit = _classify_label(label_0) == "real"
+
         results: list[ClassificationPrediction] = []
-        if logits.shape[-1] == 1:
-            fake_probs = torch.sigmoid(logits.squeeze(-1)).tolist()
-            if isinstance(fake_probs, float):
-                fake_probs = [fake_probs]
-            for fake_p in fake_probs:
-                fake_p_clamped = round(max(0.0, min(1.0, float(fake_p))), 4)
-                real_p_clamped = round(1.0 - fake_p_clamped, 4)
-                verdict = "Fake" if fake_p_clamped >= self.threshold else "Real"
+        for start in range(0, len(images), batch_size):
+            chunk = images[start : start + batch_size]
+            rgb_images = [img.convert("RGB") for img in chunk]
+            inputs = self._processor(images=rgb_images, return_tensors="pt")
+            inputs = {k: v.to(self.device) for k, v in inputs.items()}
+
+            with torch.inference_mode():
+                outputs = self._model(**inputs)
+                logits = outputs.logits.detach().cpu()
+
+            if logits.shape[-1] == 1:
+                raw_probs = torch.sigmoid(logits.reshape(-1)).tolist()
+                for raw_p in raw_probs:
+                    p = float(raw_p)
+                    fake_val = (1.0 - p) if invert_single_logit else p
+                    fake_p_clamped = round(max(0.0, min(1.0, fake_val)), 4)
+                    real_p_clamped = round(1.0 - fake_p_clamped, 4)
+                    verdict = "Fake" if fake_p_clamped >= active_threshold else "Real"
+                    results.append(
+                        ClassificationPrediction(
+                            model_key=self.config.key,
+                            model_name=self.config.display_name,
+                            label=verdict,
+                            fake_probability=fake_p_clamped,
+                            real_probability=real_p_clamped,
+                            raw_scores={"Fake": fake_p_clamped, "Real": real_p_clamped},
+                        )
+                    )
+                continue
+
+            probs = torch.softmax(logits, dim=-1).tolist()
+            for row in probs:
+                raw_scores = {
+                    str(id2label.get(idx, id2label.get(str(idx), f"LABEL_{idx}"))): round(
+                        float(p), 4
+                    )
+                    for idx, p in enumerate(row)
+                }
+                fake_prob, real_prob, verdict = normalize_fake_real_scores(
+                    raw_scores,
+                    threshold=active_threshold,
+                )
                 results.append(
                     ClassificationPrediction(
                         model_key=self.config.key,
                         model_name=self.config.display_name,
                         label=verdict,
-                        fake_probability=fake_p_clamped,
-                        real_probability=real_p_clamped,
-                        raw_scores={"Fake": fake_p_clamped, "Real": real_p_clamped},
+                        fake_probability=fake_prob,
+                        real_probability=real_prob,
+                        raw_scores=raw_scores,
                     )
                 )
-            return results
-
-        probs = torch.softmax(logits, dim=-1).tolist()
-        for row in probs:
-            raw_scores = {
-                str(id2label.get(idx, id2label.get(str(idx), f"LABEL_{idx}"))): round(float(p), 4)
-                for idx, p in enumerate(row)
-            }
-            fake_prob, real_prob, verdict = normalize_fake_real_scores(
-                raw_scores,
-                threshold=self.threshold,
-            )
-            results.append(
-                ClassificationPrediction(
-                    model_key=self.config.key,
-                    model_name=self.config.display_name,
-                    label=verdict,
-                    fake_probability=fake_prob,
-                    real_probability=real_prob,
-                    raw_scores=raw_scores,
-                )
-            )
         return results
 
 
 def ensemble_predictions(
     predictions: Iterable[ClassificationPrediction],
     threshold: float = 0.5,
+    weights: Sequence[float] | None = None,
 ) -> tuple[float, float, str]:
-    """Average normalized fake probabilities across multiple models."""
+    """Average normalized fake probabilities across multiple models with optional weights."""
     preds = list(predictions)
     if not preds:
         raise ValueError("At least one prediction is required for ensembling")
-    mean_fake = sum(p.fake_probability for p in preds) / len(preds)
-    mean_fake = max(0.0, min(1.0, mean_fake))
-    mean_real = 1.0 - mean_fake
-    verdict = "Fake" if mean_fake >= threshold else "Real"
-    return round(mean_fake, 4), round(mean_real, 4), verdict
+
+    if weights is not None:
+        weight_list = [float(w) for w in weights]
+        if len(weight_list) != len(preds):
+            raise ValueError("weights length must match predictions length")
+        if any(w < 0.0 for w in weight_list):
+            raise ValueError("weights must be non-negative")
+        total_weight = sum(weight_list)
+        if total_weight <= 0.0:
+            raise ValueError("sum of weights must be positive")
+        mean_fake = sum(p.fake_probability * w for p, w in zip(preds, weight_list)) / total_weight
+    else:
+        mean_fake = sum(p.fake_probability for p in preds) / len(preds)
+
+    mean_fake_rounded = round(max(0.0, min(1.0, mean_fake)), 4)
+    mean_real_rounded = round(1.0 - mean_fake_rounded, 4)
+    verdict = "Fake" if mean_fake_rounded >= threshold else "Real"
+    return mean_fake_rounded, mean_real_rounded, verdict
