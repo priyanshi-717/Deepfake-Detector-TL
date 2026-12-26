@@ -34,3 +34,13 @@ dataset/
 # OS
 .DS_Store
 Thumbs.db
+
+*.tflite
+data/
+outputs/
+extracted_frames/
+detected_faces/
+*.mp4
+*.avi
+*.mov
+goat.*
