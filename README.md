@@ -1,63 +1,100 @@
-# Deepfake Detector
+# Deepfake Detector (Image & Video Analyzer)
 
-## Installation
+An image and video deepfake analysis tool built with OpenCV, MediaPipe, PyTorch, HuggingFace Transformers, and Streamlit. Given an image or short video clip, the pipeline locates faces, crops them with surrounding context padding, runs one or more pre-trained vision classifiers side by side, and reports per-face, per-frame, and aggregated verdicts alongside basic frequency-domain cues.
 
-Clone the repository:
+## Project Structure
 
-```bash
-git clone https://github.com/priyanshi-717/Deepfake-Detector-TL.git
-cd Deepfake-Detector-TL
+```text
+Deepfake-Detector-TL/
+├── app.py                        # Streamlit web interface (Image, Video, Model Info tabs)
+├── src/
+│   ├── face_detector.py          # MediaPipe Tasks / legacy detector + OpenCV Haar fallback
+│   ├── video_utils.py            # Evenly spaced video frame sampling and metadata extraction
+│   ├── detector.py               # HuggingFace classifier registry, label normalization, ensembling
+│   ├── forensics.py              # 2D FFT high-frequency ratio, Laplacian boundary ratio, noise residual
+│   ├── pipeline.py               # Image & video orchestration + temporal score aggregation
+│   └── reporting.py              # Accuracy, precision, recall, F1, ROC-AUC, confusion matrix plots
+├── scripts/
+│   ├── extract_faces.py          # CLI to extract padded face crops from an image or video
+│   ├── analyze_media.py          # CLI inference with JSON export
+│   └── evaluate_benchmark.py     # Benchmark runner for labeled real/ and fake/ datasets
+├── docs/
+│   ├── architecture.md           # Pipeline design and aggregation details
+│   ├── evaluation_notes.md       # Benchmark results, crop margin study, and failure modes
+│   └── deployment.md             # Local, Streamlit Cloud, HuggingFace Spaces, and demo notes
+├── reports/                      # Saved benchmark JSON summaries and confusion matrix plots
+└── tests/                        # Unit tests for detection, video sampling, pipeline, and metrics
 ```
 
-Install dependencies:
+## Setup
+
+Python 3.10–3.12 is recommended (tested on Python 3.11.17).
 
 ```bash
+git clone https://github.com/manthansonarkar/Deepfake-Detector-TL.git
+cd Deepfake-Detector-TL
+python -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+On the first run, the pipeline downloads the MediaPipe BlazeFace short-range model (`~230 KB`) to `~/.cache/deepfake_detector/` and caches the selected HuggingFace weights (`~87 MB` for `community_vit`, `~354 MB` for `siglip_v1`).
 
+## Running the Web App
 
-### 📖 Detailed Description
+```bash
+streamlit run app.py
+```
 
-AI-generated faces and deepfake videos are everywhere today. In this project, you will build a **Deepfake Detection Web App** that takes an image or short video, extracts faces frame-by-frame, and predicts whether the media is **Real or AI-Manipulated**, highlighting suspicious confidence scores.
+In the sidebar, you can switch between dual-model comparison (`CommunityForensics ViT-Small` + `SigLIP2`) and single-model mode, pick the face detection backend (`auto`, `mediapipe`, or `haar`), tune crop padding (`0.35` default), adjust the classification threshold, and configure video frame sampling and temporal aggregation (`top_k_mean`, `mean`, or `max`).
 
-**1st-Year Friendly Approach:** You do **not** need to train massive Vision Transformers from scratch! You will start by learning how face detection and pre-trained deep learning models work (using HuggingFace / PyTorch), build an end-to-end **Streamlit or Gradio web app**, and then optionally fine-tune or compare two models in Week 3.
+## CLI Usage
 
-### 🎯 Pre-requisites & What You’ll Learn
+Extract padded face crops from an image or video:
 
-- **Pre-requisites:** Basic Python. Curiosity about AI & Computer Vision—all ML/PyTorch basics are covered in Week 1!
-- **What You’ll Learn:** Video/image processing with OpenCV, face cropping (MediaPipe/MTCNN), using pre-trained CNN/ViT deepfake classifiers from HuggingFace, evaluating accuracy/false positives, and deploying an interactive AI demo.
-### 📅 4-Week Roadmap (Learn + Build)
+```bash
+python scripts/extract_faces.py path/to/sample.mp4 --output-dir outputs/faces --num-frames 12
+```
 
-- **Week 1 — Python CV & ML Foundations (Learn)**
-    - Set up Python, Google Colab (free GPU!), OpenCV, and PyTorch/HuggingFace `transformers`.
-    - Learn how images are represented as tensors and how CNNs / Vision Transformers classify images.
-    - *Milestone:* Load a sample video, extract frames, and crop faces automatically using OpenCV/MediaPipe.
-- **Week 2 — Pre-Trained Detector MVP (Core MVP)**
-    - Run an open-source pre-trained deepfake image/face classifier (from HuggingFace) on cropped faces.
-    - Build a simple **Streamlit** app where a user uploads an image and gets a Real vs. Fake confidence score.
-    - *Milestone:* Working image deepfake detector web app.
-- **Week 3 — Video Analysis & Model Comparison (Tinker Twist)**
-    - Extend the pipeline to short videos: sample N frames, run face detection + classification on each, and aggregate scores across time.
-    - Test on a small public benchmark subset (e.g., FaceForensics++ samples or Celeb-DF) and visualize where the model succeeds or fails.
-    - *Milestone:* Video-ready detector + accuracy/confusion matrix report.
-- **Week 4 — Polish, Deploy & Demo**
-    - Deploy your app to **HuggingFace Spaces** or **Streamlit Cloud** (free!).
-    - Write a clear README explaining the pipeline and record your 2-minute demo video.
+Run image or video classification and export JSON:
 
----
+```bash
+python scripts/analyze_media.py path/to/sample.mp4 \
+  --models community_vit siglip_v1 \
+  --num-frames 16 \
+  --aggregation top_k_mean \
+  --json-out outputs/result.json
+```
 
-### 📚 Learning & Implementation Resources
+Evaluate models against any folder containing `real/` and `fake/` subdirectories:
 
-- **Deep Learning Basics (Beginner-Friendly):** 3Blue1Brown — Neural Networks · PyTorch 60-Minute Blitz
-- **Pre-Trained Models & Hosting:** HuggingFace Transformers Docs · Streamlit Quickstart
-- **Face Extraction:** MediaPipe Face Detector (Python)
-- **Datasets (Small Samples):** Kaggle Deepfake Detection Datasets
+```bash
+python scripts/evaluate_benchmark.py path/to/dataset \
+  --models community_vit siglip_v1 vit_dima806 \
+  --output-dir reports/run1
+```
 
----
+## Supported Classifiers
 
-### 📦 Deliverables
+| Key | HuggingFace Model | Backbone | Notes |
+| --- | --- | --- | --- |
+| `community_vit` | `buildborderless/CommunityForensics-DeepfakeDet-ViT` | ViT-Small (384px) | Sigmoid head trained across thousands of image generators |
+| `siglip_v1` | `prithivMLmods/deepfake-detector-model-v1` | SigLIP2 (512px) | Softmax classifier for synthetic vs. real faces |
+| `vit_v2` | `prithivMLmods/Deep-Fake-Detector-v2-Model` | ViT-Base (224px) | General realism vs. deepfake classifier |
+| `vit_dima806` | `dima806/deepfake_vs_real_image_detection` | ViT-Base (224px) | Older ViT baseline for facial deepfake checks |
 
-- [ ]  End-to-end face-extraction + Real/Fake classification pipeline (image + short video)
-- [ ]  Deployed Streamlit / HuggingFace Spaces web app
-- [ ]  GitHub repo with accuracy notes + 2-minute demo video
+## Benchmark Summary & Limitations
+
+Tested on a 40-image public subset (`TheKernel01/140k-Real-and-Fake-Faces` `test` split, 20 real / 20 StyleGAN), the 3-model ensemble reached `95.0%` accuracy (`0` false positives, `2` false negatives, `0.9474` F1), with `siglip_v1` alone at `92.5%` accuracy (`0.9750` ROC-AUC) and `community_vit` at `82.5%` accuracy (`0.9900` ROC-AUC, `0` false positives).
+
+On a 20-clip low-resolution (`112x112`) compressed DFDC video subset (`dfb-data/deep-fake-detection-cropped`), image-trained models showed significant domain shift (`50%–55%` accuracy for `community_vit`/`siglip_v1` due to missed heavily compressed swaps; `45%` accuracy with `10/10` false positives for `vit_dima806`). Full numbers, confusion matrices, and crop-margin ablations are documented in [docs/evaluation_notes.md](docs/evaluation_notes.md).
+
+## Running Tests
+
+```bash
+pytest -v
+```
+
+## Contributing
+
+See [Contributing.md](Contributing.md) for branch and pull request guidelines. Do not commit API keys, model checkpoints, or datasets.
