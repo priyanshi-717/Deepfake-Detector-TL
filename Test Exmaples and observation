@@ -1,0 +1,23 @@
+This streamlit app was tested using different sample images 
+TEST 1
+In the 1st test Real image was uploaded and we got following Results
+   Real --> 88.61%
+   Fake --> 11.39%
+Obervations :
+    streamlit app successfully detected the face and tehn it cropped the face and then pre-trained model genrated Real and Fake confidence scores.
+TEST 2
+In the 2nd test again Real image is uploaded and results are 
+    REAL --> 99.36%
+    FAKE --> 0.64%
+TEST 3
+In the 3rd test fake image is uploaded and results are as following
+ REAL --> 0.61%
+ FAKE --> 99.39%
+
+
+ OBSERVATIONS -->
+ 1) The application successfully uploaded and displayed sample images.
+ 2) Face detection and cropping worked for the tested images.
+ 3) The pre-trained model generated Real and Fake confidence scores.
+ 4) Predictions varied depending on the input image.
+Note: These are preliminary observations and do not establish the overall accuracy of the model.
