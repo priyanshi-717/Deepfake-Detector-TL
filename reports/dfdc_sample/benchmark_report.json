@@ -1,0 +1,454 @@
+{
+  "dataset_dir": "data/dfdc_sample",
+  "threshold": 0.5,
+  "models": {
+    "community_vit": {
+      "total_samples": 20,
+      "accuracy": 0.5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "roc_auc": 0.34,
+      "confusion_matrix": [
+        [
+          10,
+          0
+        ],
+        [
+          10,
+          0
+        ]
+      ],
+      "false_positives": 0,
+      "false_negatives": 10,
+      "confusion_matrix_plot": "reports/dfdc_sample/confusion_matrix_community_vit.png"
+    },
+    "siglip_v1": {
+      "total_samples": 20,
+      "accuracy": 0.55,
+      "precision": 1.0,
+      "recall": 0.1,
+      "f1": 0.1818,
+      "roc_auc": 0.63,
+      "confusion_matrix": [
+        [
+          10,
+          0
+        ],
+        [
+          9,
+          1
+        ]
+      ],
+      "false_positives": 0,
+      "false_negatives": 9,
+      "confusion_matrix_plot": "reports/dfdc_sample/confusion_matrix_siglip_v1.png"
+    },
+    "vit_dima806": {
+      "total_samples": 20,
+      "accuracy": 0.45,
+      "precision": 0.4737,
+      "recall": 0.9,
+      "f1": 0.6207,
+      "roc_auc": 0.57,
+      "confusion_matrix": [
+        [
+          0,
+          10
+        ],
+        [
+          1,
+          9
+        ]
+      ],
+      "false_positives": 10,
+      "false_negatives": 1,
+      "confusion_matrix_plot": "reports/dfdc_sample/confusion_matrix_vit_dima806.png"
+    },
+    "ensemble": {
+      "total_samples": 20,
+      "accuracy": 0.5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "roc_auc": 0.58,
+      "confusion_matrix": [
+        [
+          10,
+          0
+        ],
+        [
+          10,
+          0
+        ]
+      ],
+      "false_positives": 0,
+      "false_negatives": 10,
+      "confusion_matrix_plot": "reports/dfdc_sample/confusion_matrix_ensemble.png"
+    }
+  },
+  "misclassified_examples": [
+    {
+      "file": "fake/fake_00.mp4",
+      "actual": "Fake",
+      "predicted": "Real",
+      "correct": false,
+      "ensemble_fake_prob": 0.4939,
+      "model_scores": {
+        "community_vit": 0.0043,
+        "siglip_v1": 0.5018,
+        "vit_dima806": 0.9924
+      }
+    },
+    {
+      "file": "fake/fake_01.mp4",
+      "actual": "Fake",
+      "predicted": "Real",
+      "correct": false,
+      "ensemble_fake_prob": 0.379,
+      "model_scores": {
+        "community_vit": 0.0377,
+        "siglip_v1": 0.1063,
+        "vit_dima806": 0.996
+      }
+    },
+    {
+      "file": "fake/fake_02.mp4",
+      "actual": "Fake",
+      "predicted": "Real",
+      "correct": false,
+      "ensemble_fake_prob": 0.1367,
+      "model_scores": {
+        "community_vit": 0.0017,
+        "siglip_v1": 0.0609,
+        "vit_dima806": 0.3533
+      }
+    },
+    {
+      "file": "fake/fake_03.mp4",
+      "actual": "Fake",
+      "predicted": "Real",
+      "correct": false,
+      "ensemble_fake_prob": 0.4312,
+      "model_scores": {
+        "community_vit": 0.0094,
+        "siglip_v1": 0.3081,
+        "vit_dima806": 0.9929
+      }
+    },
+    {
+      "file": "fake/fake_04.mp4",
+      "actual": "Fake",
+      "predicted": "Real",
+      "correct": false,
+      "ensemble_fake_prob": 0.3418,
+      "model_scores": {
+        "community_vit": 0.0042,
+        "siglip_v1": 0.0436,
+        "vit_dima806": 0.9917
+      }
+    },
+    {
+      "file": "fake/fake_05.mp4",
+      "actual": "Fake",
+      "predicted": "Real",
+      "correct": false,
+      "ensemble_fake_prob": 0.3411,
+      "model_scores": {
+        "community_vit": 0.0037,
+        "siglip_v1": 0.0274,
+        "vit_dima806": 0.9973
+      }
+    },
+    {
+      "file": "fake/fake_06.mp4",
+      "actual": "Fake",
+      "predicted": "Real",
+      "correct": false,
+      "ensemble_fake_prob": 0.3399,
+      "model_scores": {
+        "community_vit": 0.0006,
+        "siglip_v1": 0.0222,
+        "vit_dima806": 0.9986
+      }
+    },
+    {
+      "file": "fake/fake_07.mp4",
+      "actual": "Fake",
+      "predicted": "Real",
+      "correct": false,
+      "ensemble_fake_prob": 0.3312,
+      "model_scores": {
+        "community_vit": 0.0037,
+        "siglip_v1": 0.0232,
+        "vit_dima806": 0.9743
+      }
+    },
+    {
+      "file": "fake/fake_08.mp4",
+      "actual": "Fake",
+      "predicted": "Real",
+      "correct": false,
+      "ensemble_fake_prob": 0.337,
+      "model_scores": {
+        "community_vit": 0.0025,
+        "siglip_v1": 0.0407,
+        "vit_dima806": 0.9928
+      }
+    },
+    {
+      "file": "fake/fake_09.mp4",
+      "actual": "Fake",
+      "predicted": "Real",
+      "correct": false,
+      "ensemble_fake_prob": 0.3208,
+      "model_scores": {
+        "community_vit": 0.0009,
+        "siglip_v1": 0.0738,
+        "vit_dima806": 0.9147
+      }
+    }
+  ],
+  "samples": [
+    {
+      "file": "real/real_00.mp4",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.3601,
+      "model_scores": {
+        "community_vit": 0.0671,
+        "siglip_v1": 0.059,
+        "vit_dima806": 0.968
+      }
+    },
+    {
+      "file": "real/real_01.mp4",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.264,
+      "model_scores": {
+        "community_vit": 0.0033,
+        "siglip_v1": 0.0502,
+        "vit_dima806": 0.764
+      }
+    },
+    {
+      "file": "real/real_02.mp4",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.2211,
+      "model_scores": {
+        "community_vit": 0.0002,
+        "siglip_v1": 0.1592,
+        "vit_dima806": 0.5304
+      }
+    },
+    {
+      "file": "real/real_03.mp4",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.3345,
+      "model_scores": {
+        "community_vit": 0.0018,
+        "siglip_v1": 0.0067,
+        "vit_dima806": 0.9977
+      }
+    },
+    {
+      "file": "real/real_04.mp4",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.3384,
+      "model_scores": {
+        "community_vit": 0.0018,
+        "siglip_v1": 0.0276,
+        "vit_dima806": 0.9951
+      }
+    },
+    {
+      "file": "real/real_05.mp4",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.3479,
+      "model_scores": {
+        "community_vit": 0.0241,
+        "siglip_v1": 0.0324,
+        "vit_dima806": 0.9957
+      }
+    },
+    {
+      "file": "real/real_06.mp4",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.3018,
+      "model_scores": {
+        "community_vit": 0.0614,
+        "siglip_v1": 0.0275,
+        "vit_dima806": 0.8354
+      }
+    },
+    {
+      "file": "real/real_07.mp4",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.3324,
+      "model_scores": {
+        "community_vit": 0.0058,
+        "siglip_v1": 0.0049,
+        "vit_dima806": 0.9897
+      }
+    },
+    {
+      "file": "real/real_08.mp4",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.3448,
+      "model_scores": {
+        "community_vit": 0.0212,
+        "siglip_v1": 0.0247,
+        "vit_dima806": 0.9984
+      }
+    },
+    {
+      "file": "real/real_09.mp4",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.3825,
+      "model_scores": {
+        "community_vit": 0.0649,
+        "siglip_v1": 0.1798,
+        "vit_dima806": 0.9884
+      }
+    },
+    {
+      "file": "fake/fake_00.mp4",
+      "actual": "Fake",
+      "predicted": "Real",
+      "correct": false,
+      "ensemble_fake_prob": 0.4939,
+      "model_scores": {
+        "community_vit": 0.0043,
+        "siglip_v1": 0.5018,
+        "vit_dima806": 0.9924
+      }
+    },
+    {
+      "file": "fake/fake_01.mp4",
+      "actual": "Fake",
+      "predicted": "Real",
+      "correct": false,
+      "ensemble_fake_prob": 0.379,
+      "model_scores": {
+        "community_vit": 0.0377,
+        "siglip_v1": 0.1063,
+        "vit_dima806": 0.996
+      }
+    },
+    {
+      "file": "fake/fake_02.mp4",
+      "actual": "Fake",
+      "predicted": "Real",
+      "correct": false,
+      "ensemble_fake_prob": 0.1367,
+      "model_scores": {
+        "community_vit": 0.0017,
+        "siglip_v1": 0.0609,
+        "vit_dima806": 0.3533
+      }
+    },
+    {
+      "file": "fake/fake_03.mp4",
+      "actual": "Fake",
+      "predicted": "Real",
+      "correct": false,
+      "ensemble_fake_prob": 0.4312,
+      "model_scores": {
+        "community_vit": 0.0094,
+        "siglip_v1": 0.3081,
+        "vit_dima806": 0.9929
+      }
+    },
+    {
+      "file": "fake/fake_04.mp4",
+      "actual": "Fake",
+      "predicted": "Real",
+      "correct": false,
+      "ensemble_fake_prob": 0.3418,
+      "model_scores": {
+        "community_vit": 0.0042,
+        "siglip_v1": 0.0436,
+        "vit_dima806": 0.9917
+      }
+    },
+    {
+      "file": "fake/fake_05.mp4",
+      "actual": "Fake",
+      "predicted": "Real",
+      "correct": false,
+      "ensemble_fake_prob": 0.3411,
+      "model_scores": {
+        "community_vit": 0.0037,
+        "siglip_v1": 0.0274,
+        "vit_dima806": 0.9973
+      }
+    },
+    {
+      "file": "fake/fake_06.mp4",
+      "actual": "Fake",
+      "predicted": "Real",
+      "correct": false,
+      "ensemble_fake_prob": 0.3399,
+      "model_scores": {
+        "community_vit": 0.0006,
+        "siglip_v1": 0.0222,
+        "vit_dima806": 0.9986
+      }
+    },
+    {
+      "file": "fake/fake_07.mp4",
+      "actual": "Fake",
+      "predicted": "Real",
+      "correct": false,
+      "ensemble_fake_prob": 0.3312,
+      "model_scores": {
+        "community_vit": 0.0037,
+        "siglip_v1": 0.0232,
+        "vit_dima806": 0.9743
+      }
+    },
+    {
+      "file": "fake/fake_08.mp4",
+      "actual": "Fake",
+      "predicted": "Real",
+      "correct": false,
+      "ensemble_fake_prob": 0.337,
+      "model_scores": {
+        "community_vit": 0.0025,
+        "siglip_v1": 0.0407,
+        "vit_dima806": 0.9928
+      }
+    },
+    {
+      "file": "fake/fake_09.mp4",
+      "actual": "Fake",
+      "predicted": "Real",
+      "correct": false,
+      "ensemble_fake_prob": 0.3208,
+      "model_scores": {
+        "community_vit": 0.0009,
+        "siglip_v1": 0.0738,
+        "vit_dima806": 0.9147
+      }
+    }
+  ]
+}

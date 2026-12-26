@@ -1,0 +1,598 @@
+{
+  "dataset_dir": "data/faces140k_test",
+  "threshold": 0.5,
+  "models": {
+    "community_vit": {
+      "total_samples": 40,
+      "accuracy": 0.825,
+      "precision": 1.0,
+      "recall": 0.65,
+      "f1": 0.7879,
+      "roc_auc": 0.99,
+      "confusion_matrix": [
+        [
+          20,
+          0
+        ],
+        [
+          7,
+          13
+        ]
+      ],
+      "false_positives": 0,
+      "false_negatives": 7,
+      "confusion_matrix_plot": "reports/faces140k/confusion_matrix_community_vit.png"
+    },
+    "siglip_v1": {
+      "total_samples": 40,
+      "accuracy": 0.925,
+      "precision": 0.9474,
+      "recall": 0.9,
+      "f1": 0.9231,
+      "roc_auc": 0.975,
+      "confusion_matrix": [
+        [
+          19,
+          1
+        ],
+        [
+          2,
+          18
+        ]
+      ],
+      "false_positives": 1,
+      "false_negatives": 2,
+      "confusion_matrix_plot": "reports/faces140k/confusion_matrix_siglip_v1.png"
+    },
+    "vit_dima806": {
+      "total_samples": 40,
+      "accuracy": 0.575,
+      "precision": 0.5517,
+      "recall": 0.8,
+      "f1": 0.6531,
+      "roc_auc": 0.62,
+      "confusion_matrix": [
+        [
+          7,
+          13
+        ],
+        [
+          4,
+          16
+        ]
+      ],
+      "false_positives": 13,
+      "false_negatives": 4,
+      "confusion_matrix_plot": "reports/faces140k/confusion_matrix_vit_dima806.png"
+    },
+    "ensemble": {
+      "total_samples": 40,
+      "accuracy": 0.95,
+      "precision": 1.0,
+      "recall": 0.9,
+      "f1": 0.9474,
+      "roc_auc": 0.97,
+      "confusion_matrix": [
+        [
+          20,
+          0
+        ],
+        [
+          2,
+          18
+        ]
+      ],
+      "false_positives": 0,
+      "false_negatives": 2,
+      "confusion_matrix_plot": "reports/faces140k/confusion_matrix_ensemble.png"
+    }
+  },
+  "misclassified_examples": [
+    {
+      "file": "fake/fake_18.jpg",
+      "actual": "Fake",
+      "predicted": "Real",
+      "correct": false,
+      "ensemble_fake_prob": 0.2858,
+      "model_scores": {
+        "community_vit": 0.0044,
+        "siglip_v1": 0.8519,
+        "vit_dima806": 0.0011
+      }
+    },
+    {
+      "file": "fake/fake_19.jpg",
+      "actual": "Fake",
+      "predicted": "Real",
+      "correct": false,
+      "ensemble_fake_prob": 0.4991,
+      "model_scores": {
+        "community_vit": 0.9635,
+        "siglip_v1": 0.5127,
+        "vit_dima806": 0.0211
+      }
+    }
+  ],
+  "samples": [
+    {
+      "file": "real/real_00.jpg",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.3927,
+      "model_scores": {
+        "community_vit": 0.0074,
+        "siglip_v1": 0.1805,
+        "vit_dima806": 0.9901
+      }
+    },
+    {
+      "file": "real/real_01.jpg",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.2563,
+      "model_scores": {
+        "community_vit": 0.0001,
+        "siglip_v1": 0.759,
+        "vit_dima806": 0.0099
+      }
+    },
+    {
+      "file": "real/real_02.jpg",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.0115,
+      "model_scores": {
+        "community_vit": 0.0,
+        "siglip_v1": 0.0229,
+        "vit_dima806": 0.0116
+      }
+    },
+    {
+      "file": "real/real_03.jpg",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.3564,
+      "model_scores": {
+        "community_vit": 0.0002,
+        "siglip_v1": 0.0837,
+        "vit_dima806": 0.9854
+      }
+    },
+    {
+      "file": "real/real_04.jpg",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.3413,
+      "model_scores": {
+        "community_vit": 0.0001,
+        "siglip_v1": 0.0247,
+        "vit_dima806": 0.9992
+      }
+    },
+    {
+      "file": "real/real_05.jpg",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.0186,
+      "model_scores": {
+        "community_vit": 0.0001,
+        "siglip_v1": 0.053,
+        "vit_dima806": 0.0028
+      }
+    },
+    {
+      "file": "real/real_06.jpg",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.3362,
+      "model_scores": {
+        "community_vit": 0.0,
+        "siglip_v1": 0.0097,
+        "vit_dima806": 0.9988
+      }
+    },
+    {
+      "file": "real/real_07.jpg",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.3365,
+      "model_scores": {
+        "community_vit": 0.0,
+        "siglip_v1": 0.0119,
+        "vit_dima806": 0.9977
+      }
+    },
+    {
+      "file": "real/real_08.jpg",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.384,
+      "model_scores": {
+        "community_vit": 0.0198,
+        "siglip_v1": 0.1335,
+        "vit_dima806": 0.9987
+      }
+    },
+    {
+      "file": "real/real_09.jpg",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.3369,
+      "model_scores": {
+        "community_vit": 0.0114,
+        "siglip_v1": 0.0021,
+        "vit_dima806": 0.9971
+      }
+    },
+    {
+      "file": "real/real_10.jpg",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.1373,
+      "model_scores": {
+        "community_vit": 0.0053,
+        "siglip_v1": 0.0123,
+        "vit_dima806": 0.3943
+      }
+    },
+    {
+      "file": "real/real_11.jpg",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.3541,
+      "model_scores": {
+        "community_vit": 0.0,
+        "siglip_v1": 0.0634,
+        "vit_dima806": 0.9989
+      }
+    },
+    {
+      "file": "real/real_12.jpg",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.2204,
+      "model_scores": {
+        "community_vit": 0.0,
+        "siglip_v1": 0.0582,
+        "vit_dima806": 0.603
+      }
+    },
+    {
+      "file": "real/real_13.jpg",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.3376,
+      "model_scores": {
+        "community_vit": 0.0,
+        "siglip_v1": 0.0319,
+        "vit_dima806": 0.9808
+      }
+    },
+    {
+      "file": "real/real_14.jpg",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.0331,
+      "model_scores": {
+        "community_vit": 0.0,
+        "siglip_v1": 0.096,
+        "vit_dima806": 0.0033
+      }
+    },
+    {
+      "file": "real/real_15.jpg",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.3378,
+      "model_scores": {
+        "community_vit": 0.0,
+        "siglip_v1": 0.0142,
+        "vit_dima806": 0.9991
+      }
+    },
+    {
+      "file": "real/real_16.jpg",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.0047,
+      "model_scores": {
+        "community_vit": 0.0023,
+        "siglip_v1": 0.0044,
+        "vit_dima806": 0.0074
+      }
+    },
+    {
+      "file": "real/real_17.jpg",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.4695,
+      "model_scores": {
+        "community_vit": 0.0004,
+        "siglip_v1": 0.4506,
+        "vit_dima806": 0.9574
+      }
+    },
+    {
+      "file": "real/real_18.jpg",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.0431,
+      "model_scores": {
+        "community_vit": 0.002,
+        "siglip_v1": 0.0861,
+        "vit_dima806": 0.0411
+      }
+    },
+    {
+      "file": "real/real_19.jpg",
+      "actual": "Real",
+      "predicted": "Real",
+      "correct": true,
+      "ensemble_fake_prob": 0.3558,
+      "model_scores": {
+        "community_vit": 0.0,
+        "siglip_v1": 0.0688,
+        "vit_dima806": 0.9985
+      }
+    },
+    {
+      "file": "fake/fake_00.jpg",
+      "actual": "Fake",
+      "predicted": "Fake",
+      "correct": true,
+      "ensemble_fake_prob": 0.6748,
+      "model_scores": {
+        "community_vit": 0.0951,
+        "siglip_v1": 0.9485,
+        "vit_dima806": 0.9809
+      }
+    },
+    {
+      "file": "fake/fake_01.jpg",
+      "actual": "Fake",
+      "predicted": "Fake",
+      "correct": true,
+      "ensemble_fake_prob": 0.8216,
+      "model_scores": {
+        "community_vit": 0.9881,
+        "siglip_v1": 0.4773,
+        "vit_dima806": 0.9993
+      }
+    },
+    {
+      "file": "fake/fake_02.jpg",
+      "actual": "Fake",
+      "predicted": "Fake",
+      "correct": true,
+      "ensemble_fake_prob": 0.6098,
+      "model_scores": {
+        "community_vit": 0.1915,
+        "siglip_v1": 0.6465,
+        "vit_dima806": 0.9914
+      }
+    },
+    {
+      "file": "fake/fake_03.jpg",
+      "actual": "Fake",
+      "predicted": "Fake",
+      "correct": true,
+      "ensemble_fake_prob": 0.723,
+      "model_scores": {
+        "community_vit": 0.9923,
+        "siglip_v1": 0.1786,
+        "vit_dima806": 0.9982
+      }
+    },
+    {
+      "file": "fake/fake_04.jpg",
+      "actual": "Fake",
+      "predicted": "Fake",
+      "correct": true,
+      "ensemble_fake_prob": 0.9228,
+      "model_scores": {
+        "community_vit": 0.8075,
+        "siglip_v1": 0.9687,
+        "vit_dima806": 0.9923
+      }
+    },
+    {
+      "file": "fake/fake_05.jpg",
+      "actual": "Fake",
+      "predicted": "Fake",
+      "correct": true,
+      "ensemble_fake_prob": 0.5284,
+      "model_scores": {
+        "community_vit": 0.8228,
+        "siglip_v1": 0.749,
+        "vit_dima806": 0.0135
+      }
+    },
+    {
+      "file": "fake/fake_06.jpg",
+      "actual": "Fake",
+      "predicted": "Fake",
+      "correct": true,
+      "ensemble_fake_prob": 0.8426,
+      "model_scores": {
+        "community_vit": 0.5635,
+        "siglip_v1": 0.966,
+        "vit_dima806": 0.9983
+      }
+    },
+    {
+      "file": "fake/fake_07.jpg",
+      "actual": "Fake",
+      "predicted": "Fake",
+      "correct": true,
+      "ensemble_fake_prob": 0.5287,
+      "model_scores": {
+        "community_vit": 0.0438,
+        "siglip_v1": 0.5453,
+        "vit_dima806": 0.997
+      }
+    },
+    {
+      "file": "fake/fake_08.jpg",
+      "actual": "Fake",
+      "predicted": "Fake",
+      "correct": true,
+      "ensemble_fake_prob": 0.942,
+      "model_scores": {
+        "community_vit": 0.8891,
+        "siglip_v1": 0.9384,
+        "vit_dima806": 0.9986
+      }
+    },
+    {
+      "file": "fake/fake_09.jpg",
+      "actual": "Fake",
+      "predicted": "Fake",
+      "correct": true,
+      "ensemble_fake_prob": 0.9408,
+      "model_scores": {
+        "community_vit": 0.8792,
+        "siglip_v1": 0.947,
+        "vit_dima806": 0.9963
+      }
+    },
+    {
+      "file": "fake/fake_10.jpg",
+      "actual": "Fake",
+      "predicted": "Fake",
+      "correct": true,
+      "ensemble_fake_prob": 0.7648,
+      "model_scores": {
+        "community_vit": 0.3187,
+        "siglip_v1": 0.9763,
+        "vit_dima806": 0.9993
+      }
+    },
+    {
+      "file": "fake/fake_11.jpg",
+      "actual": "Fake",
+      "predicted": "Fake",
+      "correct": true,
+      "ensemble_fake_prob": 0.9587,
+      "model_scores": {
+        "community_vit": 0.9852,
+        "siglip_v1": 0.8967,
+        "vit_dima806": 0.9942
+      }
+    },
+    {
+      "file": "fake/fake_12.jpg",
+      "actual": "Fake",
+      "predicted": "Fake",
+      "correct": true,
+      "ensemble_fake_prob": 0.8354,
+      "model_scores": {
+        "community_vit": 0.5468,
+        "siglip_v1": 0.9601,
+        "vit_dima806": 0.9993
+      }
+    },
+    {
+      "file": "fake/fake_13.jpg",
+      "actual": "Fake",
+      "predicted": "Fake",
+      "correct": true,
+      "ensemble_fake_prob": 0.6285,
+      "model_scores": {
+        "community_vit": 0.2628,
+        "siglip_v1": 0.6347,
+        "vit_dima806": 0.9879
+      }
+    },
+    {
+      "file": "fake/fake_14.jpg",
+      "actual": "Fake",
+      "predicted": "Fake",
+      "correct": true,
+      "ensemble_fake_prob": 0.6749,
+      "model_scores": {
+        "community_vit": 0.2296,
+        "siglip_v1": 0.7974,
+        "vit_dima806": 0.9978
+      }
+    },
+    {
+      "file": "fake/fake_15.jpg",
+      "actual": "Fake",
+      "predicted": "Fake",
+      "correct": true,
+      "ensemble_fake_prob": 0.7619,
+      "model_scores": {
+        "community_vit": 0.5402,
+        "siglip_v1": 0.7471,
+        "vit_dima806": 0.9984
+      }
+    },
+    {
+      "file": "fake/fake_16.jpg",
+      "actual": "Fake",
+      "predicted": "Fake",
+      "correct": true,
+      "ensemble_fake_prob": 0.6295,
+      "model_scores": {
+        "community_vit": 0.9487,
+        "siglip_v1": 0.8422,
+        "vit_dima806": 0.0975
+      }
+    },
+    {
+      "file": "fake/fake_17.jpg",
+      "actual": "Fake",
+      "predicted": "Fake",
+      "correct": true,
+      "ensemble_fake_prob": 0.8607,
+      "model_scores": {
+        "community_vit": 0.7941,
+        "siglip_v1": 0.7886,
+        "vit_dima806": 0.9994
+      }
+    },
+    {
+      "file": "fake/fake_18.jpg",
+      "actual": "Fake",
+      "predicted": "Real",
+      "correct": false,
+      "ensemble_fake_prob": 0.2858,
+      "model_scores": {
+        "community_vit": 0.0044,
+        "siglip_v1": 0.8519,
+        "vit_dima806": 0.0011
+      }
+    },
+    {
+      "file": "fake/fake_19.jpg",
+      "actual": "Fake",
+      "predicted": "Real",
+      "correct": false,
+      "ensemble_fake_prob": 0.4991,
+      "model_scores": {
+        "community_vit": 0.9635,
+        "siglip_v1": 0.5127,
+        "vit_dima806": 0.0211
+      }
+    }
+  ]
+}
