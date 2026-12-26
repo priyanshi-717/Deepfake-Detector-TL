@@ -1,6 +1,6 @@
 # Pipeline Architecture
 
-This document outlines how media flows through the analyzer from raw pixels to per-face and video-level verdicts.
+This note explains how images and videos move through the analyzer from input pixels to face crops, per-model probabilities, and video summaries.
 
 ## End-to-End Flow
 
@@ -9,15 +9,16 @@ Input Image / Video
         |
         v
 [Video Sampling] (video_utils.py)
-  - Uniformly sample N frames across the clip duration
+  - Single VideoCapture open per clip
+  - Uniformly sample N frames across the clip (up to max_duration_seconds)
         |
         v
 [Face Detection & Padded Cropping] (face_detector.py)
-  - Primary: MediaPipe face detector (when available)
+  - Primary: MediaPipe BlazeFace detector (when available)
   - Fallback: OpenCV Haar cascade frontal face detector
-  - Adds configurable bounding-box margin (default 35%) so jawline,
-    hairline, and immediate background blending boundaries stay inside the crop
-  - Optional full-frame fallback when no face is found
+  - Adds bounding-box margin (default 35%) to keep jawline, hairline,
+    and blending edges inside the crop
+  - Optional full-frame fallback when no face bounding box is detected
         |
         +------------------------------+
         |                              |
@@ -32,20 +33,32 @@ Input Image / Video
                        |
                        v
         [Temporal & Multi-Model Aggregation] (pipeline.py)
-          - Image: per-face scores + side-by-side model agreement
-          - Video: frame timeline + top-K suspicious average / mean / max
+          - Image: per-face scores + model breakdown from worst face
+          - Video: frame timeline, top_k_mean / mean / max, temporal consistency
 ```
 
-## Why Padded Face Crops Matter
+## Padded Face Crops
 
-Face-swap and generative models typically introduce subtle artifacts along the chin, cheek, hairline, and immediate background transitions. Tightly cropped faces often discard those cues (and crop too closely for `CommunityForensics-DeepfakeDet-ViT` and `SigLIP2` context). Adding a 35% margin preserves blending seams and surrounding context while keeping the face centered.
+Face-swap and generative models often leave blending seams or texture discontinuities around the chin, cheeks, ears, and hairline. Tight bounding boxes trim those edges away. Adding a `0.35` margin keeps surrounding context inside the crop while centering the face.
 
-## Why Compare CommunityForensics ViT and SigLIP2
+## Running Two Backbones Side by Side
 
-Single pre-trained classifiers can overfit to the generator families present in their training data. Comparing two distinct vision backbones side by side—a lightweight ViT-Small trained across 4,803 generators (`buildborderless/CommunityForensics-DeepfakeDet-ViT`) and a SigLIP2 vision encoder (`prithivMLmods/deepfake-detector-model-v1`)—makes model disagreement explicit instead of hiding behind one score.
+A single pretrained classifier can miss generator families outside its training set. Running `buildborderless/CommunityForensics-DeepfakeDet-ViT` (ViT-Small trained across 4,803 generators) alongside `prithivMLmods/deepfake-detector-model-v1` (SigLIP2 encoder) shows both probabilities together and flags cases where the two models disagree by `>= 0.30`. Optional `model_weights` can also weight models during ensembling.
 
 ## Video Aggregation Modes
 
-- **Top-K Mean (default, K=5 or 30% of detected frames):** Deepfake videos frequently contain frames with momentary occlusion, profile poses, or unedited transitions. Averaging the highest-scoring faces reduces dilution from neutral frames while avoiding single-frame outliers from pure `max`.
-- **Mean:** Averages fake probability across all sampled frames with a detected face.
-- **Max:** Flags a clip using its single most suspicious frame (high sensitivity, higher false-positive risk).
+Given `n` scored frames sorted from highest to lowest fake probability:
+
+- **Top-K Mean (default):** Averages the top `k = max(1, ceil(0.30 * n))` frame scores. This keeps short unedited segments or profile frames from diluting manipulated segments while reducing single-frame noise spikes compared to `max`.
+- **Mean:** Averages fake probability across all scored frames.
+- **Max:** Uses the single highest-scoring frame in the clip.
+
+## Temporal Consistency and Coverage Metrics
+
+`VideoAnalysisResult` also records frame coverage and stability signals:
+
+- `faces_detected_frame_count`: number of sampled frames where the face detector actually found a bounding box (excluding full-frame fallbacks).
+- `duration_truncated`: `True` when a clip exceeds `max_duration_seconds` (60s by default) and sampling stopped early.
+- `score_std`: population standard deviation of per-frame fake probabilities across scored frames.
+- `max_frame_delta`: largest absolute probability jump between two consecutive scored frames.
+- `box_jitter`: mean Euclidean step distance between normalized face box centers `(cx / width, cy / height)` across consecutive frames with real face detections.
