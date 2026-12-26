@@ -18,6 +18,12 @@ env/
 *.pth
 *.pt
 *.onnx
+*.safetensors
+*.bin
+*.tflite
+
+# Generated outputs
+outputs/
 
 # Datasets
 data/
