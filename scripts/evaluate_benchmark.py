@@ -154,6 +154,7 @@ def main() -> None:
         "margin": args.margin,
         "backend": args.backend,
         "aggregation": args.aggregation,
+        "num_frames": args.num_frames,
         "model_weights": model_weights,
         "models": {},
     }

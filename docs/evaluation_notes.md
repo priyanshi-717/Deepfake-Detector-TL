@@ -93,6 +93,7 @@ python scripts/evaluate_benchmark.py path/to/dataset \
   --margin 0.35 \
   --backend auto \
   --aggregation top_k_mean \
+  --num-frames 8 \
   --output-dir reports/custom_run
 ```
 

@@ -55,13 +55,18 @@ def test_normalize_scores_word_boundary_portrait_and_non_fake() -> None:
     assert real_p3 == 0.85
     assert label3 == "Real"
 
-    # Additional real/fake tokens
+    # Additional real/fake tokens + negation reset after consuming one token
     fake_p4, real_p4, label4 = normalize_fake_real_scores(
         {"generated": 0.72, "pristine": 0.18, "natural": 0.10}
     )
     assert fake_p4 == 0.72
     assert real_p4 == 0.28
     assert label4 == "Fake"
+
+    fake_p5, real_p5, label5 = normalize_fake_real_scores({"not_fake_real": 0.85, "fake": 0.15})
+    assert fake_p5 == 0.15
+    assert real_p5 == 0.85
+    assert label5 == "Real"
 
 
 def test_normalize_scores_verdict_matches_rounded_probability() -> None:

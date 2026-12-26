@@ -41,9 +41,7 @@ def _inject_styles() -> None:
             color: #0F172A;
         }
         [data-testid="stHeader"] {
-            background: rgba(244, 247, 250, 0.7);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
+            background: transparent;
         }
         [data-testid="stSidebar"] > div:first-child {
             background: rgba(255, 255, 255, 0.72);
@@ -270,16 +268,26 @@ def render_image_results(
             )
         st.dataframe(pd.DataFrame(summary_rows), hide_index=True, width="stretch")
 
-    st.subheader(f"Detected Face Crops ({len(result.faces)})")
+    section_title = (
+        "Full-Frame Fallback Analysis"
+        if result.used_full_frame_fallback
+        else f"Detected Face Crops ({len(result.faces)})"
+    )
+    st.subheader(section_title)
     for face in result.faces:
-        with st.expander(
-            f"Face {face.face_index + 1}: {face.verdict} ({face.fake_probability * 100:.1f}% fake) "
-            f"[{face.backend}]",
-            expanded=(face.face_index == 0),
-        ):
+        expander_label = (
+            f"Full Frame: {face.verdict} ({face.fake_probability * 100:.1f}% fake) [{face.backend}]"
+            if result.used_full_frame_fallback
+            else (
+                f"Face {face.face_index + 1}: {face.verdict} ({face.fake_probability * 100:.1f}% fake) "
+                f"[{face.backend}]"
+            )
+        )
+        with st.expander(expander_label, expanded=(face.face_index == 0)):
             left, right = st.columns(2)
             with left:
-                st.image(face.crop, caption="Padded face crop", width="stretch")
+                crop_caption = "Full frame input" if result.used_full_frame_fallback else "Padded face crop"
+                st.image(face.crop, caption=crop_caption, width="stretch")
             with right:
                 if face.forensics is not None:
                     crop_w, crop_h = face.forensics.crop_resolution
@@ -494,6 +502,8 @@ def main() -> None:
             sample_img_choice = st.selectbox(
                 "Sample Media",
                 options=["None"] + [p.name for p in sample_images],
+                disabled=(uploaded_image is not None),
+                help="Clear the uploaded image above to test bundled samples.",
                 key="sample_image_select",
             )
 
@@ -566,6 +576,8 @@ def main() -> None:
             sample_vid_choice = st.selectbox(
                 "Sample Media",
                 options=["None"] + [p.name for p in sample_videos],
+                disabled=(uploaded_video is not None),
+                help="Clear the uploaded video above to test bundled samples.",
                 key="sample_video_select",
             )
 
@@ -585,9 +597,19 @@ def main() -> None:
 
         if video_source_id is not None:
             st.video(video_bytes if video_bytes is not None else str(sample_vid_path))
+            video_settings_key = (
+                tuple(selected_models),
+                face_backend,
+                margin_ratio,
+                threshold,
+                fallback_full,
+                num_frames,
+                agg_mode,
+            )
             cached_vid = st.session_state.get("video_analysis_cache")
             if cached_vid is not None and cached_vid.get("source_id") != video_source_id:
                 st.session_state.pop("video_analysis_cache", None)
+                cached_vid = None
 
             if st.button("Analyze Video", type="primary", key="analyze_video_btn"):
                 tmp_path: Path | None = None
@@ -616,6 +638,7 @@ def main() -> None:
                         )
                     st.session_state["video_analysis_cache"] = {
                         "source_id": video_source_id,
+                        "settings_key": video_settings_key,
                         "result": vid_result,
                     }
                 except Exception as exc:
@@ -627,6 +650,8 @@ def main() -> None:
 
             active_vid = st.session_state.get("video_analysis_cache")
             if active_vid is not None:
+                if active_vid.get("settings_key") != video_settings_key:
+                    st.info("Sidebar settings changed since this clip was analyzed. Click Analyze Video to recompute.")
                 render_video_results(active_vid["result"])
         else:
             st.session_state.pop("video_analysis_cache", None)

@@ -121,10 +121,12 @@ def test_app_sample_media_and_session_state_persistence(
     assert not at.exception
     assert "video_analysis_cache" in at.session_state
 
-    # Rerun without clicking Analyze Video; video results stay in session_state.
+    # Rerun without clicking Analyze Video; video results stay in session_state
+    # and an info banner notes that sidebar settings changed.
     at.sidebar.slider[2].set_value(10).run()
     assert not at.exception
     assert "video_analysis_cache" in at.session_state
+    assert any("Sidebar settings changed" in info.value for info in at.info)
     metric_labels = {m.label: m.value for m in at.metric}
     assert metric_labels["Face Frames"] == "8 / 8"
     assert "Frame Score Std" in metric_labels
@@ -187,6 +189,7 @@ def test_app_fallback_and_truncation_warnings_and_single_image_render(
     # On fallback, "Detected Faces" subheader must NOT render (no duplicate image).
     subheaders = [s.value for s in at.subheader]
     assert "Original Image" in subheaders
+    assert "Full-Frame Fallback Analysis" in subheaders
     assert "Detected Faces" not in subheaders
 
     # Video fallback triggers warning and shows 0 / 6 faces detected.

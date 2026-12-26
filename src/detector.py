@@ -105,11 +105,13 @@ def _classify_label(label: str) -> str | None:
                 has_real = True
             else:
                 has_fake = True
+            negated = False
         elif tok in _REAL_LABEL_TOKENS:
             if negated:
                 has_fake = True
             else:
                 has_real = True
+            negated = False
         else:
             negated = False
     if has_fake and not has_real:
