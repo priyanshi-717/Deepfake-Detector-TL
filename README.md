@@ -432,3 +432,197 @@ extraction.
 This implementation establishes the preprocessing
 foundation required for the next stage of the project:
 pre-trained deepfake classification.
+
+
+---
+
+## Week 2 — Pretrained Deepfake Detection & Web Application
+
+### Objectives
+
+- Explore pretrained deep learning models using Hugging Face.
+- Implement image preprocessing and model inference.
+- Understand logits, softmax and classification confidence.
+- Integrate the Week 1 face extraction pipeline.
+- Develop an interactive Streamlit web application.
+- Evaluate baseline model performance and limitations.
+
+### Pretrained Model
+
+| Parameter | Specification |
+|---|---|
+| Model | dima806/deepfake_vs_real_image_detection |
+| Architecture | Vision Transformer (ViT-Base/16) |
+| Parameters | 85,800,194 |
+| Input resolution | 224 × 224 |
+| Patch size | 16 × 16 |
+| Hidden dimension | 768 |
+| Transformer layers | 12 |
+| Attention heads | 12 |
+| Classes | Real, Fake |
+| Execution device | CPU |
+
+Model: https://huggingface.co/dima806/deepfake_vs_real_image_detection
+
+### Detection Pipeline
+
+Input Image
+→ Face Detection (MediaPipe)
+→ Padded Face Cropping
+→ Image Preprocessing
+→ Vision Transformer Inference
+→ Softmax Probabilities
+→ Real/Fake Classification
+→ Annotated Output
+
+### Implementation
+
+#### detector.py
+
+- Pretrained model and image processor loading.
+- Automatic CPU/GPU device selection.
+- Image preprocessing and tensor conversion.
+- Model inference using PyTorch.
+- Softmax-based classification probabilities.
+- Reusable image prediction function.
+- Multiple-image testing.
+- Integration with the Week 1 face extraction pipeline.
+- Individual face classification and bounding box annotation.
+- Inference and processing time measurement.
+
+#### app.py
+
+An interactive Streamlit application providing:
+
+- JPG, JPEG and PNG image uploads.
+- Automatic multi-face detection.
+- Configurable face detection confidence.
+- Adjustable face crop padding.
+- Real/Fake predictions for individual faces.
+- Classification confidence and probability visualization.
+- Annotated image output.
+- Processing time statistics.
+- Handling of images without detectable faces.
+- Cached model loading.
+
+### Experimental Evaluation
+
+The custom PyTorch inference implementation was verified
+against the Hugging Face image classification pipeline.
+Both implementations produced matching predictions and
+classification probabilities.
+
+#### Effect of Face Cropping
+
+| Image | Actual Class | Original Fake Score | Cropped Fake Score |
+|---|---|---:|---:|
+| sample3.jpg | Real | 0.08% | 91.89% |
+| sample2.jpeg | Real | 0.06% | 5.32% |
+| fake1.jpg | Fake | 0.21% | 7.26% |
+| fake2.jpg | Fake | 0.34% | 97.32% |
+
+Ground-truth labels are based on the experimental test
+setup and have not been independently verified.
+
+#### Performance Comparison
+
+| Metric | Original Images | Cropped Faces |
+|---|---:|---:|
+| Accuracy | 50% | 50% |
+| Fake Recall | 0% | 50% |
+| Real Recall | 100% | 50% |
+| False Positive Rate | 0% | 50% |
+
+Average baseline CPU model inference time: 207.5 ms
+per image, excluding face detection and preprocessing.
+
+Face cropping significantly increased the model's
+sensitivity to manipulated faces but also introduced
+false-positive predictions.
+
+The experiment demonstrates the importance of
+preprocessing and model generalization. The four-image
+test set is insufficient for a reliable assessment of
+overall model accuracy.
+
+### Application Screenshots
+
+#### Application Home
+
+![Application Home](week2/screenshots/01_application_home.png)
+
+#### Single Face Analysis
+
+![Single Face Analysis](week2/screenshots/02_single_face_analysis.png)
+
+#### Multiple Face Analysis
+
+![Multiple Face Analysis](week2/screenshots/03_multiple_face_analysis.png)
+
+#### Classification Probabilities
+
+![Face Probabilities](week2/screenshots/04_face_probabilities.png)
+
+#### No-Face Handling
+
+![No Face Detected](week2/screenshots/05_no_face_detected.png)
+
+#### Detection Settings
+
+![Detection Settings](week2/screenshots/06_detection_settings.png)
+
+### Running the Application
+
+Install the project dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+Launch the Streamlit application from the repository root:
+
+```bash
+python -m streamlit run week2/app.py
+```
+
+Open http://localhost:8501 in your browser.
+
+### Application Testing
+
+- [x] Single real face image
+- [x] Single manipulated face image
+- [x] Multiple-face image
+- [x] Image without detectable faces
+- [x] Adjustable face crop padding
+- [x] Adjustable face detection confidence
+- [x] Repeated image uploads and analysis
+
+### Current Limitations
+
+- Limited generalization of the baseline pretrained model.
+- High-confidence incorrect classifications.
+- Sensitivity to face cropping and preprocessing.
+- Insufficient labelled evaluation samples.
+- Classification scores are not calibrated probabilities
+  of image authenticity.
+- Web application currently supports images only.
+
+### Future Improvements
+
+- Evaluate alternative pretrained deepfake detectors.
+- Test on larger labelled benchmark datasets.
+- Compare accuracy, precision, recall and F1-score.
+- Investigate preprocessing and padding strategies.
+- Explore confidence calibration and threshold selection.
+- Extend the web application to video analysis.
+
+### Week 2 Outcome
+
+Successfully developed a functional image-based deepfake
+detection web application by integrating MediaPipe face
+extraction with pretrained Vision Transformer inference.
+
+The current model serves as an experimental baseline for
+further evaluation and improvement in subsequent weeks.
+
+---

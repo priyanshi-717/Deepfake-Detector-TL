@@ -2,9 +2,26 @@ import torch
 from PIL import Image
 from pathlib import Path
 import time
+import cv2
+import numpy as np
+import sys
 from transformers import (
     AutoImageProcessor,
     AutoModelForImageClassification
+)
+ROOT_DIR = Path(__file__).resolve().parents[1]
+
+sys.path.insert(0, str(ROOT_DIR / "week1"))
+
+from face_extraction import (
+    create_detector,
+    detect_faces,
+    crop_face
+)
+
+FACE_MODEL_PATH = (
+    ROOT_DIR / "week1" / "models"
+    / "blaze_face_short_range.tflite"
 )
 
 MODEL_ID = "dima806/deepfake_vs_real_image_detection"
@@ -12,18 +29,18 @@ MODEL_ID = "dima806/deepfake_vs_real_image_detection"
 DEVICE = torch.device(
     "cuda" if torch.cuda.is_available() else "cpu"
 )
-def load_model():
+def load_model(model_id=MODEL_ID):
 
     print("Loading image processor...")
 
     processor = AutoImageProcessor.from_pretrained(
-        MODEL_ID
+        model_id
     )
 
     print("Loading deepfake detection model...")
 
     model = AutoModelForImageClassification.from_pretrained(
-        MODEL_ID,
+        model_id,
         use_safetensors=True
     )
 
@@ -86,6 +103,116 @@ def predict_image(image, processor, model, verbose=False):
         "inference_time": inference_time
     }
 
+def analyze_image(
+    image,
+    face_detector,
+    processor,
+    model,
+    padding=0.2
+):
+
+    start_time = time.perf_counter()
+
+    # Convert PIL RGB image to OpenCV BGR
+    image_rgb = np.array(image.convert("RGB"))
+    image_bgr = cv2.cvtColor(
+        image_rgb, cv2.COLOR_RGB2BGR
+    )
+
+    # Detect faces using Week 1 pipeline
+    detections = detect_faces(
+        image_bgr, face_detector
+    )
+
+    annotated = image_bgr.copy()
+    results = []
+
+    for detection in detections:
+
+        bbox = detection.bounding_box
+
+        # Extract padded face
+        face = crop_face(
+            image_bgr, bbox, padding
+        )
+
+        if face is None or face.size == 0:
+            continue
+
+        # Convert cropped face to PIL RGB
+        face_rgb = cv2.cvtColor(
+            face, cv2.COLOR_BGR2RGB
+        )
+
+        face_pil = Image.fromarray(face_rgb)
+
+        # Classify the extracted face
+        prediction = predict_image(
+            face_pil, processor, model
+        )
+
+        label = prediction["label"]
+        confidence = prediction["confidence"]
+
+        x = bbox.origin_x
+        y = bbox.origin_y
+        w = bbox.width
+        h = bbox.height
+
+        color = (
+            (0, 0, 255)
+            if label.lower() == "fake"
+            else (0, 180, 0)
+        )
+
+        face_id = len(results) + 1
+
+        # Draw bounding box
+        cv2.rectangle(
+            annotated,
+            (x, y),
+            (x + w, y + h),
+            color,
+            2
+        )
+
+        text = (
+            f"Face {face_id}: "
+            f"{label} {confidence * 100:.1f}%"
+        )
+
+        cv2.putText(
+            annotated,
+            text,
+            (max(0, x), max(20, y - 10)),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.6,
+            color,
+            2
+        )
+
+        results.append({
+            "face_id": face_id,
+            "face": face_pil,
+            "bbox": (x, y, w, h),
+            "detection_confidence":
+                detection.categories[0].score,
+            **prediction
+        })
+
+    annotated_rgb = cv2.cvtColor(
+        annotated, cv2.COLOR_BGR2RGB
+    )
+
+    return {
+        "annotated_image":
+            Image.fromarray(annotated_rgb),
+        "faces": results,
+        "face_count": len(results),
+        "processing_time":
+            time.perf_counter() - start_time
+    }
+
 def test_images(image_paths, processor, model):
 
     print("\n----- MULTIPLE IMAGE TESTING -----")
@@ -111,7 +238,6 @@ def test_images(image_paths, processor, model):
             print(f"{label}: {probability * 100:.2f}%")
 
         print(f"Inference time: {result['inference_time']:.3f}s")
-
 
 if __name__ == "__main__":
 
