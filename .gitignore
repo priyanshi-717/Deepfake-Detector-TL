@@ -34,3 +34,13 @@ dataset/
 # OS
 .DS_Store
 Thumbs.db
+
+# Project-specific
+.venv/
+data/
+outputs/frames/
+.DS_Store
+
+# Test images: real photos are not redistributed
+test_images/real_wikimedia_*
+test_images/not_an_image.jpg
