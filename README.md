@@ -1,6 +1,7 @@
 # Deepfake Detector
 
 **Week 1 pipeline:** Input video → Frame extraction → Face detection → Face cropping → Saved face images
+**Week 2 pipeline:** Input image → Face detection → Face cropping → Preprocessing → Classification → Real / AI-Manipulated scores
 
 ## Installation
 
@@ -79,7 +80,7 @@ AI-generated faces and deepfake videos are everywhere today. In this project, yo
 
 ## 🧑‍💻 My Approach (Proposed Methodology)
 
-**Contributor:** <Hitesh> ([@hs797](https://github.com/hs797))
+**Contributor:** Hitesh ([@hs797](https://github.com/hs797))
 
 > This is an initial draft and will be refined as I progress through the weeks.
 
@@ -173,3 +174,69 @@ The same filter is reused across the whole image, which is why CNNs suit image t
 A pre-trained model is one that someone has already trained on a huge dataset. 
 I can reuse it as it is, or fine-tune it on my own data, which is much cheaper than training from scratch because that needs far more data and compute. 
 The face detector I used in this project, BlazeFace, is a pre-trained model: I loaded it from a `.tflite` file and ran it without training anything.
+
+## Week 2: Image Deepfake Detection App
+
+### Run the app
+After installation, run this from the project root:
+```bash
+streamlit run app.py
+```
+The model weights download automatically on the first run, so internet is needed.
+
+### Model
+[buildborderless/CommunityForensics-DeepfakeDet-ViT](https://huggingface.co/buildborderless/CommunityForensics-DeepfakeDet-ViT), a pre-trained Vision Transformer for detecting AI-generated images, loaded with Hugging Face Transformers. No training was done in this project.
+
+### Implementation
+1. MediaPipe BlazeFace detects faces.
+2. Each face is cropped with 15% padding.
+3. The model's image processor resizes, center-crops and normalizes it.
+4. The model gives one logit; sigmoid turns it into the Fake score, and Real = 1 - Fake.
+5. The higher score decides the label (0.5 cutoff).
+
+Files: `app.py`, `src/pipeline.py`, `src/classifier_community.py`, `src/face_extractor.py`.
+
+### Test results
+Face crops, 0.5 cutoff:
+
+| Model | Real correct | Fake correct |
+|---|---|---|
+| EfficientNet-B0 (FF++) | 4/15 | 10/14 |
+| SigLIP (deepfake-detector-model-v1) | 15/15 | 3/14 |
+| CommunityForensics ViT (chosen) | 15/15 | 14/14 |
+
+### Real-image test
+I ran the chosen model on 100 randomly sampled images (fixed seed) from a folder of 1024×1024 face photos. Faces were detected and cropped by the same pipeline as the app.
+
+**Result: 100/100 real images were classified as Real** (0.5 cutoff).
+This test contains only real photos, so it says nothing about detecting fakes.
+
+### Observations and limitations
+- Face swaps and other manipulated faces were often classified as Real, sometimes with over 90% confidence.
+- A "Real" result does not prove that an image is authentic.
+- Face detection worked in most group images with 3 to 6 clear, close faces. Small or distant faces may be missed.
+- If no face is found, or the file is not a valid image, the app shows a message.
+
+### Screenshots
+
+#### Real prediction
+![Real prediction 1](assets/real_prediction/1.png)
+![Real prediction 2](assets/real_prediction/2.png)
+
+#### Fake prediction (correctly detected)
+![Fake prediction 1](assets/fake_prediction/1.png)
+![Fake prediction 2](assets/fake_prediction/2.png)
+
+#### Wrong prediction
+![Wrong prediction](assets/false_prediction.png)
+
+#### Multiple faces
+![Group photo 1](assets/group_photo/1.png)
+![Group photo 2](assets/group_photo/2.png)
+![Group photo 3](assets/group_photo/3.png)
+
+#### No face detected
+![No face](assets/no_face.png)
+
+#### Invalid file
+![Invalid file](assets/invalid.png)
