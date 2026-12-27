@@ -132,13 +132,9 @@ python evaluate_model.py
 The following screenshots demonstrate the working Streamlit application and its deepfake detection results.
 
 ### 1. Application Interface
-![Deepfake Detector Application](screenshots/01_application_interface.png)
-
 ### 2. Face Detection and Extraction
-![Face Detection](screenshots/02_face_detection.png)
-
 ### 3. Deepfake Classification Results
-![Prediction Results](screenshots/03_prediction_results.png)
+
 
 The application displays individual face predictions along with REAL and FAKE confidence scores.
 
