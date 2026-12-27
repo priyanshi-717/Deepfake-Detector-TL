@@ -18,6 +18,8 @@ env/
 *.pth
 *.pt
 *.onnx
+*.tflite
+models/
 
 # Datasets
 data/
