@@ -61,3 +61,56 @@ AI-generated faces and deepfake videos are everywhere today. In this project, yo
 - [ ]  End-to-end face-extraction + Real/Fake classification pipeline (image + short video)
 - [ ]  Deployed Streamlit / HuggingFace Spaces web app
 - [ ]  GitHub repo with accuracy notes + 2-minute demo video
+
+
+## Week 1: Getting faces from videos
+
+This week I made a program that takes a video and saves the faces in it.
+It does not detect deepfakes yet.
+
+Video → Frames → Find face → Crop face → Save
+
+### Files
+- `src/image_processing.py`: practises basic image operations
+- `src/extract_frames.py`: saves about one frame per second
+- `src/detect_faces.py`: finds, boxes and crops faces
+
+### Libraries I used
+- OpenCV: read images and videos, crop and save
+- MediaPipe: detect faces
+- PyTorch: convert images to tensors
+- NumPy: images are stored as arrays
+
+
+### How to run
+```bash
+pip install -r requirements.txt
+python src/image_processing.py
+python src/extract_frames.py data/vd1.mp4
+python src/detect_faces.py frames/vd1
+```
+Put your own `ph1.jpg` and `vd1.mp4` in a `data` folder first.
+
+### Image basics
+`image_processing.py` loads a photo, prints its size, changes BGR to RGB, resizes it, crops the middle and turns it into a tensor.
+![Image processing output](sample_outputs/image_processing.png)
+![Original](sample_outputs/ph1_original.png)
+![Resized](sample_outputs/ph1_resized.png)
+![Cropped](sample_outputs/ph1_cropped.png)
+
+### What I added
+- 20% extra space around each face
+- A CSV report with confidence, blur score and face size
+
+### Results
+I tested two videos and got 16 frames from the first and 14 from the second.
+
+![Face found](sample_outputs/vd1_boxed.jpg)
+![Cropped face](sample_outputs/vd1_face.jpg)
+
+### What I learned
+- Images and tensors: An image is made of small dots called pixels, and each pixel has 3 colour numbers. A tensor is a box of these numbers that PyTorch can use. OpenCV stores it as (height, width, colour) in BGR order. I changed it to RGB and (colour, height, width).
+- CNN: A CNN looks at small parts of an image using filters. First it finds simple things like edges, then bigger things like eyes and nose.
+- ViT: A Vision Transformer cuts the image into small patches. It compares the patches with each other to understand the whole image.
+- Pre-trained models: These models have already learned from a lot of data. I used MediaPipe's face detector, so I did not have to train my own.
+- A problem I faced: At first I got only one frame from my video. The program had stopped to show an image and was waiting for a key press. I fixed it by showing the image after all frames were saved.

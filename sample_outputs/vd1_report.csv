@@ -1,0 +1,17 @@
+frame,faces_found,face_file,confidence,blur_score,face_width,face_height
+frame_00000.jpg,1,frame_00000_face0.jpg,0.963,527.9,1033,1033
+frame_00025.jpg,1,frame_00025_face0.jpg,0.965,177.9,1002,1002
+frame_00050.jpg,1,frame_00050_face0.jpg,0.916,312.5,981,981
+frame_00075.jpg,1,frame_00075_face0.jpg,0.935,365.1,1038,1038
+frame_00100.jpg,1,frame_00100_face0.jpg,0.951,577.7,1141,1141
+frame_00125.jpg,1,frame_00125_face0.jpg,0.927,159.4,1010,1010
+frame_00150.jpg,1,frame_00150_face0.jpg,0.965,413.5,1008,1008
+frame_00175.jpg,1,frame_00175_face0.jpg,0.966,443.2,1031,1031
+frame_00200.jpg,1,frame_00200_face0.jpg,0.969,492.8,1096,1096
+frame_00225.jpg,1,frame_00225_face0.jpg,0.959,316.8,1051,1051
+frame_00250.jpg,1,frame_00250_face0.jpg,0.935,612.8,1060,1060
+frame_00275.jpg,1,frame_00275_face0.jpg,0.95,653.1,1073,1073
+frame_00300.jpg,1,frame_00300_face0.jpg,0.949,619.9,1106,1106
+frame_00325.jpg,1,frame_00325_face0.jpg,0.953,498.5,1240,1240
+frame_00350.jpg,1,frame_00350_face0.jpg,0.963,475.6,1177,1177
+frame_00375.jpg,1,frame_00375_face0.jpg,0.955,529.6,1248,1248

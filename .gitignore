@@ -34,3 +34,11 @@ dataset/
 # OS
 .DS_Store
 Thumbs.db
+
+
+data/
+frames/
+faces/
+boxed/
+reports/
+*.tflite
