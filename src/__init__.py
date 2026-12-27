@@ -1,5 +1,12 @@
 """Week 1: Media loading, frame sampling, face detection, and preprocessing."""
 
+from src.classifier import (
+    AVAILABLE_MODELS,
+    DEFAULT_MODEL_NAME,
+    ClassificationResult,
+    DeepfakeClassifier,
+    FacePrediction,
+)
 from src.face_detector import (
     DEFAULT_MODEL_PATH,
     DEFAULT_MODEL_URL,
@@ -34,10 +41,15 @@ from src.preprocessing import (
 )
 
 __all__ = [
+    "AVAILABLE_MODELS",
     "BoundingBox",
+    "ClassificationResult",
+    "DEFAULT_MODEL_NAME",
+    "DeepfakeClassifier",
+    "DetectedFace",
+    "FacePrediction",
     "DEFAULT_MODEL_PATH",
     "DEFAULT_MODEL_URL",
-    "DetectedFace",
     "IMAGE_EXTENSIONS",
     "IMAGENET_MEAN",
     "IMAGENET_STD",
