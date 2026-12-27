@@ -118,13 +118,24 @@ with OpenCV, MediaPipe, PyTorch, and pre-trained HuggingFace classifiers.
 
 For Google Colab, open [`notebooks/week1_face_extraction.ipynb`](notebooks/week1_face_extraction.ipynb) and run the cells top to bottom. Note that `mediapipe` 1.x uses the Tasks `FaceDetector` API, so `blaze_face_short_range.tflite` is downloaded automatically into `models/` (gitignored) on first run.
 
-### Week 2: Pre-Trained Detector MVP *(Planned)*
+### Week 2: Pre-Trained Detector MVP *(Completed)*
 
 - **Focus:** HuggingFace image deepfake classifiers and Streamlit UI
 - **Tasks:**
-  - Run pre-trained CNN/ViT classification on cropped faces
-  - Build a Streamlit app for image upload and confidence display
-- **Milestone:** Working image deepfake detector web app
+  - Install `transformers`, `streamlit`, and `torchvision` (`requirements.txt`)
+  - Implement Stage 4 ViT classifier wrapper (`src/classifier.py`) supporting `dima806/deepfake_vs_real_image_detection` and `prithivMLmods/Deep-Fake-Detector-v2-Model`
+  - Build a Streamlit web app (`app.py`) for image upload, annotated bounding boxes, cropped face previews, and Real vs. Fake confidence display
+  - Add unit tests for the classifier (`tests/test_week2_classifier.py`)
+- **Milestone:** Working image deepfake detector web app (verified with 13 unit tests and live HuggingFace ViT inference)
+
+#### Quick Start (Week 2 Web App)
+
+```powershell
+# Launch the Streamlit image deepfake detector
+.venv\Scripts\streamlit.exe run app.py
+```
+
+The selected HuggingFace model downloads automatically on first run (cached under `~/.cache/huggingface/hub/`).
 
 ### Week 3: Video Analysis and Benchmarking *(Planned)*
 
