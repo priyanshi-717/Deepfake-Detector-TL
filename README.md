@@ -126,6 +126,24 @@ Run:
 python evaluate_model.py
 ```
 
+
+## Application Screenshots
+
+The following screenshots demonstrate the working Streamlit application and its deepfake detection results.
+
+### 1. Application Interface
+![Deepfake Detector Application](screenshots/01_application_interface.png)
+
+### 2. Face Detection and Extraction
+![Face Detection](screenshots/02_face_detection.png)
+
+### 3. Deepfake Classification Results
+![Prediction Results](screenshots/03_prediction_results.png)
+
+The application displays individual face predictions along with REAL and FAKE confidence scores.
+
+
+
 ## Current Scope and Limitations
 
 - The Streamlit MVP currently supports image-based deepfake classification.
@@ -133,4 +151,8 @@ python evaluate_model.py
 - Multiple detected faces are classified individually.
 - Confidence scores represent model predictions and do not guarantee authenticity.
 - Video frame extraction and processing are part of the Week 1 foundation; end-to-end video deepfake classification is not yet implemented.
+
+
+
+
 
