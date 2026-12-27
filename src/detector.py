@@ -11,6 +11,10 @@ from transformers import AutoImageProcessor, AutoModelForImageClassification
 
 # Registry of supported lightweight, public HuggingFace deepfake models
 MODEL_REGISTRY: Dict[str, Dict[str, str]] = {
+    "siglip2": {
+        "name": "SigLIP2 Deepfake Detector (prithivMLmods)",
+        "repo_id": "prithivMLmods/Deepfake-Detect-Siglip2",
+    },
     "vit-v2": {
         "name": "ViT Deepfake Detector v2 (prithivMLmods)",
         "repo_id": "prithivMLmods/Deep-Fake-Detector-v2-Model",
