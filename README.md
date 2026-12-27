@@ -105,9 +105,106 @@ Open `notebooks/Week1_Colab.ipynb` in Google Colab (File > Upload notebook). Run
 
 See `outputs/screenshots/` for frames with detected faces boxed, `outputs/faces/` for cropped faces, and `outputs/image_basics/` for the image processing results.
 
-## Roadmap
+## Week 2: Pre-trained Model and Image Detection MVP
+
+Pipeline:
+
+    Input Image -> Face Detection -> Face Cropping -> Preprocessing -> Deepfake Classification -> Prediction and Confidence Scores
+
+### Models used
+
+| Model | Architecture | Input | Labels |
+|---|---|---|---|
+| `dima806/deepfake_vs_real_image_detection` (default) | ViT-base, patch 16 (fine-tuned from `google/vit-base-patch16-224-in21k`) | RGB 224x224 | Real, Fake |
+| `prithivMLmods/Deep-Fake-Detector-v2-Model` (comparison) | ViT-base, patch 16 | RGB 224x224 | Realism, Deepfake |
+
+Both are image classifiers that expect a face image and were fine-tuned from a general ViT on a "real vs fake" face dataset. According to the model card, `dima806` reports about 99% accuracy on its own test set, but it also warns that its training data is about 3 years old and that newer generators cause concept drift. I did not choose a model on accuracy claims alone. The results below show why.
+
+### New files
+
+- `src/face_detection.py`: the Week 1 MediaPipe detector, returning padded face crops. If the whole image has no face, it searches overlapping tiles (tiled fallback) so that small faces are enlarged, and merges overlapping boxes.
+- `src/classifier.py`: loads a Hugging Face model, runs inference, returns Real/Fake probabilities and raw logits.
+- `src/pipeline.py`: full pipeline (also a command-line tool).
+- `src/compare_models.py`: runs all test images through both models and writes `outputs/week2/comparison.md`.
+- `app.py`: Streamlit web app.
+
+### How inference works
+
+1. The model's image processor resizes the face crop to 224x224, scales pixels to [0, 1] and normalises them.
+2. The ViT splits the image into 16x16 patches and outputs **logits**: one raw score per class (unbounded, not probabilities).
+3. **Softmax** turns the logits into probabilities that sum to 1. These are the Real and Fake confidence scores.
+4. The predicted label is the class with the higher probability.
+
+This is **transfer learning**: the model starts from a ViT pre-trained on a large general image dataset, and only the final classification layers were fine-tuned for real-vs-fake. I did not train anything.
+
+### Handling edge cases
+
+- **No face detected:** the app shows a warning and does not classify.
+- **Multiple faces:** each face is cropped and classified separately. The image is flagged "AI-Manipulated" if any face has Fake probability above 50%.
+- **Invalid file:** the app shows an error message instead of crashing.
+- **Phone photos:** EXIF rotation is corrected before detection.
+
+### Run the app
+
+    pip install -r requirements.txt
+    python -m streamlit run app.py
+
+The first run downloads the model (a few hundred MB). Command-line version:
+
+    python src/pipeline.py path/to/image.jpg
+    python src/pipeline.py path/to/image.jpg prithivMLmods/Deep-Fake-Detector-v2-Model
+    python src/compare_models.py
+
+### Test examples
+
+Test images: a public-domain NASA astronaut portrait (`data/public_sample.jpg`, from scikit-image), 4 StyleGAN-generated faces from thispersondoesnotexist.com (`random-person*.jpeg`, included in `test_images/`), and 4 real photos from Wikimedia Commons (Creative Commons or public domain; not redistributed in this repository). One of the Wikimedia photos is a second NASA studio portrait.
+
+| Image | Model | Face | Real % | Fake % | Prediction |
+|---|---|---|---|---|---|
+| public_sample.jpg | deepfake_vs_real_image_detection | #1 | 0.8 | 99.2 | Fake |
+| not_an_image.jpg | deepfake_vs_real_image_detection | - | - | - | invalid file (UnidentifiedImageError) |
+| random-person.jpeg | deepfake_vs_real_image_detection | #1 | 0.1 | 99.9 | Fake |
+| random-person1.jpeg | deepfake_vs_real_image_detection | #1 | 94.8 | 5.2 | Real |
+| random-person2.jpeg | deepfake_vs_real_image_detection | #1 | 0.6 | 99.4 | Fake |
+| random-person3.jpeg | deepfake_vs_real_image_detection | #1 | 0.2 | 99.8 | Fake |
+| real_wikimedia_1.jpg | deepfake_vs_real_image_detection | #1 | 1.4 | 98.6 | Fake |
+| real_wikimedia_2.jpg | deepfake_vs_real_image_detection | #1 | 77.0 | 23.0 | Real |
+| real_wikimedia_3.jpg | deepfake_vs_real_image_detection | #1 | 0.1 | 99.9 | Fake |
+| real_wikimedia_4.jpg | deepfake_vs_real_image_detection | #1 | 3.2 | 96.8 | Fake |
+| public_sample.jpg | Deep-Fake-Detector-v2-Model | #1 | 53.3 | 46.7 | Real |
+| not_an_image.jpg | Deep-Fake-Detector-v2-Model | - | - | - | invalid file (UnidentifiedImageError) |
+| random-person.jpeg | Deep-Fake-Detector-v2-Model | #1 | 64.7 | 35.3 | Real |
+| random-person1.jpeg | Deep-Fake-Detector-v2-Model | #1 | 53.3 | 46.7 | Real |
+| random-person2.jpeg | Deep-Fake-Detector-v2-Model | #1 | 53.8 | 46.2 | Real |
+| random-person3.jpeg | Deep-Fake-Detector-v2-Model | #1 | 75.7 | 24.3 | Real |
+| real_wikimedia_1.jpg | Deep-Fake-Detector-v2-Model | #1 | 81.2 | 18.8 | Real |
+| real_wikimedia_2.jpg | Deep-Fake-Detector-v2-Model | #1 | 35.7 | 64.3 | Fake |
+| real_wikimedia_3.jpg | Deep-Fake-Detector-v2-Model | #1 | 82.7 | 17.3 | Real |
+| real_wikimedia_4.jpg | Deep-Fake-Detector-v2-Model | #1 | 42.5 | 57.5 | Fake |
+
+### Observations (small sample, not an accuracy measurement)
+
+| | `dima806` | `Deep-Fake-Detector-v2` |
+|---|---|---|
+| AI-generated faces flagged Fake | 3 of 4 | 0 of 4 |
+| Real photos labelled Real | 1 of 5 | 3 of 5 |
+
+- Neither model separated real and AI-generated images reliably on these 9 images. `dima806` leans toward "Fake" and v2 leans toward "Real". High confidence did not mean a correct prediction: `dima806` gave 96.8% to 99.9% Fake to four real photos, including both studio-style NASA portraits.
+- `Deep-Fake-Detector-v2` scores stay close to 50/50 for most images, so it is mostly uncertain.
+- Possible reasons (not tested): the training data is older than the generator that made these images; the models may respond to image style (studio lighting, film scans, compression) rather than real manipulation artifacts; and a small face crop upscaled to 224x224 loses detail.
+- The four AI-generated images carry a visible "StyleGAN2 (Karras et al.)" label in a corner. The classifier only receives the face crop, which excludes that corner, but real-world fakes are not labelled like this.
+- The tea-field and weaver photos contain small faces in large scenes. The whole-image detector found no face in them (the short-range BlazeFace model shrinks its input to about 128x128 pixels). They are found only by the tiled fallback described above, and the resulting crops are small, so their predictions are especially unreliable. The two models also disagree on the weaver.
+- 9 test images cannot measure accuracy. Week 3 will test on a public benchmark subset.
+
+### Limitations
+
+- Image-only: no video yet (Week 3).
+- Both models were trained to separate real faces from one kind of fake and may not generalise to other generators or face-swap deepfakes.
+- A prediction is a probability from a pre-trained model, not proof that an image is real or fake.
+
+### App screenshots\n\n(add screenshots)\n\n## Roadmap
 
 - [x] Week 1: Foundations, frame extraction, face detection and cropping
-- [ ] Week 2: Pre-trained deepfake classifier and Streamlit app
+- [x] Week 2: Pre-trained deepfake classifier and Streamlit app
 - [ ] Week 3: Video analysis and model comparison
 - [ ] Week 4: Polish, deploy and demo

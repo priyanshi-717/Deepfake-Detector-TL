@@ -3,3 +3,6 @@ mediapipe
 numpy
 torch
 torchvision
+transformers
+streamlit
+pillow
