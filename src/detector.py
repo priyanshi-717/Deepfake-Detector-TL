@@ -11,23 +11,30 @@ from transformers import AutoImageProcessor, AutoModelForImageClassification
 
 # Registry of supported lightweight, public HuggingFace deepfake models
 MODEL_REGISTRY: Dict[str, Dict[str, str]] = {
+    "tamarillo-small": {
+        "name": "Tamarillo Forensics Guard Small (GenAI + Recompression)",
+        "repo_id": "Tamarillo/ai-image-forensics-guard-small",
+    },
+    "ateeqq-ai": {
+        "name": "Ateeqq SigLIP2 (AI vs Human)",
+        "repo_id": "Ateeqq/ai-vs-human-image-detector",
+    },
     "siglip2": {
-        "name": "SigLIP2 Deepfake Detector (prithivMLmods)",
+        "name": "SigLIP2 Deepfake Detector (Face-Swap Specialist)",
         "repo_id": "prithivMLmods/Deepfake-Detect-Siglip2",
     },
     "vit-v2": {
-        "name": "ViT Deepfake Detector v2 (prithivMLmods)",
+        "name": "ViT Deepfake Detector v2 (Week 2 Baseline)",
         "repo_id": "prithivMLmods/Deep-Fake-Detector-v2-Model",
     },
     "vit-dima": {
-        "name": "ViT Deepfake vs Real (dima806)",
+        "name": "ViT Deepfake vs Real (dima806 — Week 2 Baseline)",
         "repo_id": "dima806/deepfake_vs_real_image_detection",
     },
 }
 
-# Keywords used to normalize different model label names into canonical "Fake" / "Real"
-FAKE_KEYWORDS = ("fake", "deepfake", "ai", "spoof", "manipulated", "synthetic")
-REAL_KEYWORDS = ("real", "realism", "authentic", "human", "original")
+FAKE_KEYWORDS = ("fake", "deepfake", "artificial", "ai", "spoof", "manipulated", "synthetic")
+REAL_KEYWORDS = ("real", "realism", "authentic", "human", "hum", "original")
 
 
 class DeepfakeDetector:

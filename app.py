@@ -348,6 +348,8 @@ with tab_image:
 # Tab 2: Video Analyzer Placeholder (Coming Next in Week 3)
 # ---------------------------------------------------------------------------
 with tab_video:
+    from src.video_ui import render_video_tab
+    render_video_tab(load_face_extractor(min_face_conf), load_detector(primary_model_key), crop_padding, get_verdict)
     st.info(
         "Video frame-by-frame analysis, suspicion timeline chart, and Top 3 Most Suspicious "
         "Faces will be enabled in Week 3!"
