@@ -61,3 +61,42 @@ AI-generated faces and deepfake videos are everywhere today. In this project, yo
 - [ ]  End-to-end face-extraction + Real/Fake classification pipeline (image + short video)
 - [ ]  Deployed Streamlit / HuggingFace Spaces web app
 - [ ]  GitHub repo with accuracy notes + 2-minute demo video
+
+---
+
+## Week 1 Implementation — CV Foundations & Face Extraction
+
+### Overview
+Built the end-to-end computer vision preprocessing pipeline (`week1/week1_pipeline.ipynb`):
+
+`Input Video → Frame Extraction (1 FPS) → MediaPipe Face Detection → Bounding Box Visualization → Cropped Face Storage`
+
+### Key Components
+1. **Image & Tensor Foundations:** Loaded images with OpenCV, converted color spaces (`BGR` to `RGB`), resized images to `224×224`, performed center cropping, and converted NumPy arrays into normalized PyTorch tensors (`[3, 224, 224]`).
+2. **Video Frame Extraction:** Used `cv2.VideoCapture` to read video FPS/frame counts and extract frames at a 1-second interval into `data/extracted_frames/`.
+3. **Face Detection & Cropping:** Used MediaPipe's `FaceDetector` (`blaze_face_short_range`) to detect facial bounding boxes, clamp coordinates safely within image bounds, skip frames with zero detections, save annotated previews, and export cropped faces to `data/cropped_faces/`.
+
+### Libraries Used
+- **OpenCV (`cv2`):** Image I/O, BGR↔RGB conversion, resizing, video decoding, and bounding-box drawing.
+- **MediaPipe (`mediapipe`):** Real-time face detection (`BlazeFace`).
+- **PyTorch (`torch`):** Converting image arrays into normalized `(C, H, W)` tensors.
+- **NumPy & Matplotlib:** Array slicing/cropping and visual verification.
+
+### How to Run
+1. Open `week1/week1_pipeline.ipynb` in Google Colab.
+2. The sample image and video are already in week1/samples/. The first cell clones this repo, so no upload is needed.
+3. Run all cells sequentially (`Runtime → Run all`) to generate extracted frames, annotated bounding-box previews, and cropped face images.
+
+### Sample Outputs
+Annotated frames (green box = detected face) and cropped faces:
+
+![annotated](week1/outputs/annotated/annotated_frame_0000.jpg)
+![face](week1/outputs/faces/frame_0000_face_0.jpg)
+
+### Experiment: frame sampling
+- 1 frame per second: 14 frames
+- 1 frame every 10 frames: 33 frames
+
+### Limitations
+- BlazeFace short-range works best for faces within about 2 m. Small or distant faces may be missed.
+- Frames with no detected face are skipped.
