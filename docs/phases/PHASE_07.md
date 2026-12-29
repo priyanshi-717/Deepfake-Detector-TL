@@ -141,8 +141,7 @@ coverage is classified frames divided by sampled frames.
 Batch 7.2 uses controlled fixtures and test doubles. Evaluation depends on
 authorized dataset access, verified terms and labels, a frozen cohort, and
 supervised local execution under the accepted resource limits. The CLI
-does not apply OS process limits or decoder timeouts. Benchmark playback
-compatibility and accuracy are unmeasured. Small samples, source
+does not apply OS process limits or decoder timeouts. Batch 7.3C later evaluated the validated DF26 subset described below. Small samples, source
 dependence, image-to-video domain shift, unknown training overlap and
 uncalibrated scores limit interpretation.
 
@@ -170,11 +169,10 @@ uncalibrated scores limit interpretation.
 
 ## Phase 7 infrastructure review
 
-The accepted evaluator remains fixed. Actual benchmark execution is
-deferred until a suitable dataset and the benchmark run are authorized.
+The accepted evaluator and fixed protocol carried forward to the authorized DF26 run.
 
-- DF26 acquisition is deferred because the selected clips could not be
-  mapped to the upstream rights that apply to each clip.
+- DF26 acquisition was initially deferred. The owner later authorized local academic
+  evaluation within the approved scope. Individual upstream provenance and rights remain unverified.
 - SDFVD v1 is unsuitable for the approved transfer budget. Its official
   ZIP is 173.6 MiB, against a 100 MiB cap. A selective transfer route and
   the underlying stock-asset permissions were unverified.
@@ -183,4 +181,50 @@ The controlled fixture used scripted video results and a deterministic
 clock. Six of 11 rows yielded predictions and four were correct.
 Prediction accuracy was 4/6, end-to-end correct rate was 4/11, and
 coverage was 6/11. These calculations verify outcome accounting.
-Benchmark performance with pretrained models remains unmeasured.
+The actual pretrained DF26 run is reported separately below.
+
+## Actual DF26 benchmark | Batch 7.3C
+
+The pinned YuNet and CPU ViT scored a frozen, balanced subset of 12 genuine
+and 12 matched AI-generated videos. The run used DF26 revision
+`a0f2408b74048faf13b1a26e05be768789a2a29e` and evaluator commit `0075d6d`,
+with eight requested frames and an inclusive Fake score threshold of 0.50.
+All 24 entries were retained. [DF26 dataset and terms](https://huggingface.co/datasets/DF26/DF26)
+
+| True label | Predicted Real | Predicted Fake | No prediction |
+| --- | ---: | ---: | ---: |
+| Real | 6 | 6 | 0 |
+| Fake | 6 | 6 | 0 |
+
+| Metric | Result |
+| --- | ---: |
+| Accuracy among predictions | 12/24 (50%) |
+| Fake precision | 6/12 (50%) |
+| Fake recall | 6/12 (50%) |
+| Fake F1 | 12/24 (50%) |
+| Prediction coverage | 24/24 (100%) |
+| End-to-end correct rate | 12/24 (50%) |
+
+There were zero no-face abstentions, invalid inputs and execution failures.
+All 192 sampled frames were classified, with 192 classifier calls. Median
+wall time per video was 2.869 s (range 2.667-3.432 s), including decoding,
+detection, cropping and classification. Classifier calls took 55.216 s
+in total, averaging 0.288 s per call. Twelve serial two-video workers
+completed in 13.375-15.250 s each, including startup. Peak worker process
+commit was 1,112,363,008 bytes under the 2 GiB cap.
+
+The measured accuracy equals the 50% always-one-label baseline for this
+balanced cohort. The sample is small and paired by source, with three
+open-weight image-to-video generators and a narrow talking-head domain.
+The classifier was trained on still images. Exact training-data overlap
+and individual upstream media provenance and rights are unverified.
+Scores are uncalibrated, and the fixed threshold was applied without tuning.
+These measurements describe the selected cohort and local Windows CPU
+configuration. They establish no general accuracy or runtime guarantee.
+
+Batch 7.3C received independent acceptance with zero blocking findings
+within the recorded benchmark scope. The recorded outcomes were reconciled
+and aggregate metrics recalculated. The acceptance covers this recorded
+run. A fresh independent execution is unconfirmed. Only aggregate
+benchmark evidence is published. Media, extracted frames, private
+manifests and clip-level records remain local and Git-ignored.

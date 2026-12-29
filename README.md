@@ -62,7 +62,7 @@ screenshots and records all three controlled cases.
 
 These cases passed local verification. No genuinely deepfake face was
 evaluated. The scores are uncalibrated and cannot establish authenticity.
-Training normalization, benchmark accuracy, mentor model approval and
+Training normalization, mentor model approval and
 deployment licensing remain unresolved. Follow the [contribution guide](Contributing.md)
 for submissions.
 
@@ -77,9 +77,12 @@ Clips with no classified faces return no prediction.
 
 The controlled Windows CPU run processed four generated portrait and blank
 clips with six classifier calls. Median per-crop inference was 277.603 ms.
-The run evaluated no genuinely deepfake video and left the full 320-call
-workload unbenchmarked. Video Streamlit integration remains deferred.
-See the [Phase 6 usage example, limits and results](docs/phases/PHASE_06.md).
+The four clips were controlled fixtures. Video Streamlit integration
+remains deferred. [Phase 6 usage, limits and results](docs/phases/PHASE_06.md).
+
+### Week 3 video benchmark
+
+The independently accepted local DF26 run (12 genuine and 12 matched AI-generated videos) produced 50% accuracy, precision, recall and F1 with 100% coverage. The confusion matrix was `[[6, 6], [6, 6]]` with true labels as rows and predictions as columns, both ordered Real then Fake. Median pipeline time was 2.869 s per video. See the [Phase 7 results and limitations](docs/phases/PHASE_07.md#actual-df26-benchmark--batch-73c).
 
 ## Installation
 
