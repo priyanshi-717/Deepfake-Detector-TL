@@ -6,19 +6,16 @@ showErrorDetails = "none"
 
 [theme]
 base = "dark"
-primaryColor = "#6366F1"
-backgroundColor = "#0B1120"
-secondaryBackgroundColor = "#131C31"
-textColor = "#E2E8F0"
-borderColor = "#24324A"
-baseRadius = "0.6rem"
+primaryColor = "#56E3CF"
+backgroundColor = "#090E14"
+secondaryBackgroundColor = "#16222D"
+textColor = "#ECF3F8"
+borderColor = "#273540"
+baseRadius = "0.7rem"
 showSidebarBorder = true
 showWidgetBorder = true
-metricValueFontSize = "1.55rem"
-font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-headingFont = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@600;700&display=swap"
-codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap"
+font = "sans serif"
 
 [theme.sidebar]
-backgroundColor = "#0F172A"
-secondaryBackgroundColor = "#1E293B"
+backgroundColor = "#0E151E"
+secondaryBackgroundColor = "#192633"

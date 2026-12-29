@@ -23,38 +23,65 @@ st.set_page_config(
     page_title="Deepfake Forensics — Image & Video Screening",
     page_icon="🛡️",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 
-st.html(
-    """
-    <style>
-        .block-container {
-            padding-top: 2rem;
-            padding-bottom: 2rem;
-            max-width: 1360px;
-        }
-        [data-testid="stMetricLabel"] p {
-            font-size: 0.8rem;
-            letter-spacing: 0.02em;
-            color: #94A3B8;
-        }
-        [data-testid="stTabs"] button[role="tab"] {
-            font-weight: 600;
-            font-size: 0.95rem;
-            padding-top: 0.55rem;
-            padding-bottom: 0.55rem;
-        }
-        .df-hero-sub {
-            color: #94A3B8;
-            font-size: 0.96rem;
-            margin-top: -0.35rem;
-            margin-bottom: 0.55rem;
-            line-height: 1.5;
-        }
-    </style>
-    """
-)
+st.html("""
+<style>
+:root{--ink:#eef5fa;--dim:#a1b3c3;--edge:#273540;--mint:#56e3cf;--gold:#ffca75;--pink:#ff8594;--panel:#101923}
+.block-container{max-width:1320px;padding:4.5rem clamp(1rem,3vw,3.2rem) 3rem}
+[data-testid="stSidebar"] [data-testid="stSidebarUserContent"]{padding-top:1rem}
+[data-testid="stCaptionContainer"] p, [data-testid="stCaptionContainer"] p span{color:var(--dim)!important;line-height:1.55}
+[data-testid="stVerticalBlockBorderWrapper"]:has(>div>[data-testid="stVerticalBlock"]){border-radius:16px}
+:is(.st-key-intake,.st-key-clip,.st-key-evidence,.st-key-assessment,.st-key-graph,.st-key-gallery,.st-key-player,.st-key-summary){
+ background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:clamp(14px,1.6vw,24px)}
+[data-testid="stFileUploaderDropzone"]{background:#0a131c;border:1px dashed #3d6170;border-radius:11px;min-height:78px}
+[data-testid="stFileUploaderDropzone"]:hover{border-color:var(--mint)}
+button[kind="primary"]{min-height:46px;font-weight:700;background:var(--mint);border:none;color:#052620}
+button[kind="primary"]:disabled{background:#223640;color:#a8bdc6;opacity:1}
+button[kind="primary"]:hover:enabled{background:#8df6e6;color:#052620}
+[role="tablist"]{gap:1.6rem}
+button[role="tab"]{padding:0 0 10px;height:auto;min-height:44px}
+button[role="tab"] p{font-size:.95rem;font-weight:600}
+[role="radiogroup"] label{padding:.65rem .5rem;border:1px solid transparent;border-radius:10px;margin:0;width:100%}
+[role="radiogroup"] label:has(input:checked){background:#12302f;border-color:#295954}
+[role="radiogroup"] label p{line-height:1.4;font-size:.9rem}
+.fx{color:var(--ink);line-height:1.5;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.fx small,.fx .sub{display:block;color:var(--dim);font-size:.84rem;line-height:1.55}
+.fx .k,.fx.k{font:600 .7rem/1.5 ui-monospace,monospace;letter-spacing:.13em;text-transform:uppercase;color:var(--mint)}
+.fx .title{font-size:clamp(1.75rem,3.2vw,2.65rem);font-weight:680;line-height:1.15;letter-spacing:-.045em;margin:5px 0 8px}
+.fx .row,.fx.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.fx .chip{display:inline-block;border-radius:7px;border:1px solid #30434f;background:#172530;color:#c2d7e4;padding:4px 9px;font:500 .76rem/1.5 monospace}
+.fx .brand{font-size:1.35rem;letter-spacing:-.04em;font-weight:700;display:flex;align-items:center;gap:12px}
+.fx .logo{width:36px;height:36px;border:2px dashed var(--mint);border-radius:11px;display:grid;place-items:center}
+.fx .logo:after{content:"";width:17px;height:17px;border:3px double var(--mint);border-radius:100%}
+.fx .strip{display:flex;border-radius:6px;overflow:hidden;height:6px;gap:2px;margin:12px 0}
+.fx.block{padding:16px;border:1px solid var(--edge);border-radius:12px;background:#0b131c}
+.fx .guide{display:grid;grid-template-columns: .95fr 1.2fr;align-items:center;overflow:hidden;border-radius:16px;border:1px solid var(--edge);background:var(--panel)}
+.fx .art{height:100%;min-height:245px;display:grid;place-items:center;position:relative;background:radial-gradient(ellipse,#15404477,transparent 72%),linear-gradient(#1c344444 1px,transparent 1px),linear-gradient(90deg,#1c344444 1px,transparent 1px),#0b141d;background-size:auto,24px 24px,24px 24px,auto}
+.fx .art img{width:100%;height:244px;object-fit:contain}
+.fx .steps{padding:clamp(18px,2.2vw,32px)}
+.fx .step{display:grid;grid-template-columns:32px 1fr;gap:10px;margin-top:17px;font-size:.96rem}
+.fx .step em{font:500 .8rem monospace;color:var(--mint);padding-top:4px}
+.fx .good{--tone:var(--mint)}.fx .bad{--tone:var(--pink)}.fx .review{--tone:var(--gold)}
+.fx .decision{color:var(--tone);font-size:1.21rem;font-weight:650;letter-spacing:-.02em}
+.fx .numbers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(118px,100%),1fr));gap:9px;margin:14px 0}
+.fx .numbers>div{background:#0b131c;border-radius:10px;padding:12px}
+.fx .numbers b{font-size:clamp(1.3rem,2vw,1.75rem);font-weight:600;letter-spacing:-.04em}
+.fx .scale{height:8px;position:relative;border-radius:8px;margin:20px 0 9px}
+.fx .scale i{position:absolute;background:white;box-shadow:0 0 0 2px #101923;width:4px;height:18px;top:-5px;border-radius:3px;transform:translateX(-50%)}
+.fx .special{margin-top:16px}
+.fx .track{background:#243340;height:6px;margin-top:7px;border-radius:8px;overflow:hidden}
+.fx .track div{background:var(--tone);height:100%;border-radius:8px}
+.fx .alert{background:#282318;border:1px solid #59472b;border-radius:12px;padding:15px;color:var(--gold)}
+.fx .alert small{color:#e7d5b6;margin-top:6px}
+.st-key-evidence img,.st-key-gallery img,.st-key-player video{object-fit:contain;border-radius:10px;background:#080e15;max-height:302px}
+.st-key-crops img{max-height:154px}
+.st-key-gallery img{height:184px}
+@media(max-width:760px){.fx .guide{grid-template-columns:1fr}.fx .art{min-height:155px}.fx .art img{height:155px}
+[role="tablist"]{gap:12px}button[role="tab"] p{font-size:.82rem}.fx .runtime{display:none}}
+</style>
+""")
 
 
 # ---------------------------------------------------------------------------
@@ -85,8 +112,9 @@ _configure_cpu_threads()
 # Sidebar settings
 # ---------------------------------------------------------------------------
 with st.sidebar:
-    st.markdown("### :material/tune: Analysis Settings")
-
+    st.html('<div class="fx"><div class="brand"><span class="logo"></span>Traceframe</div></div>')
+    st.divider()
+    st.html('<div class="fx k">Image settings</div>')
     mode, primary_model_key, crop_padding = render_detection_controls()
 
     st.divider()
@@ -99,40 +127,27 @@ with st.sidebar:
             step=0.05,
         )
 
-    with st.container(border=True):
-        st.markdown("**Pipeline Specs**")
-        st.caption(
-            f"**Weights:** Tamarillo {ENSEMBLE_WEIGHTS['tamarillo-small']:.0%} · "
-            f"SigLIP2 {ENSEMBLE_WEIGHTS['siglip2']:.0%} · "
-            f"ViT-v2 {ENSEMBLE_WEIGHTS['vit-v2']:.0%}\n\n"
-            f"**Calibrated Bands:** ≤ {THRESHOLDS['low_thresh']:.1%} Real · "
-            f"≥ {THRESHOLDS['high_thresh']:.1%} Fake\n\n"
-            "**Cloud Runtime:** CPU · Sequential ModelPool (~1.19 GB peak RSS)"
-        )
-
-    st.caption(
-        "Pre-trained detectors provide probabilistic screening signals, not proof. "
-        "Smartphone HDR/denoising and social-media recompression can trigger false positives."
+    weights = [ENSEMBLE_WEIGHTS[k] for k in ("tamarillo-small", "siglip2", "vit-v2")]
+    segments = "".join(
+        f'<div style="width:{w:.0%};background:{color}"></div>'
+        for w, color in zip(weights, ["#56e3cf", "#ffca75", "#879ffa"])
     )
+    st.html(f"""
+    <div class="fx block"><div class="k">Ensemble weights</div>
+    <div class="strip">{segments}</div>
+    <small>Tamarillo {weights[0]:.0%} · SigLIP2 {weights[1]:.0%} · ViT-v2 {weights[2]:.0%}</small>
+    <br><div class="k">Calibrated bands</div>
+    <small>Real ≤ {THRESHOLDS['low_thresh']:.2%} · Fake ≥ {THRESHOLDS['high_thresh']:.2%}<br>
+    Scores in between are uncertain.</small></div>""")
+    st.caption("Video always uses Tamarillo at 0.40 padding. Face detection settings apply to both tabs.")
+    st.caption("Phone HDR, denoising and social-media compression can trigger false positives.")
 
-
-# ---------------------------------------------------------------------------
-# Main Hero Header & Tabs
-# ---------------------------------------------------------------------------
-st.markdown("## :material/verified_user: Deepfake Detection — Image & Video Screening")
-st.html(
-    '<div class="df-hero-sub">'
-    "Face-level forensic screening powered by <strong>MediaPipe BlazeFace</strong>, "
-    "a <strong>Platt-calibrated 3-model dual-scale ensemble</strong>, and "
-    "<strong>frame-level video screening</strong>."
-    "</div>"
-)
-st.markdown(
-    ":primary-badge[:material/layers: Dual-Scale 0.40 / 0.10] "
-    ":violet-badge[:material/monitoring: Platt-Calibrated Ensemble] "
-    ":green-badge[:material/memory: Sequential CPU Pool] "
-    ":gray-badge[:material/policy: Abstention-Aware]"
-)
+st.html("""
+<div class="fx row"><div><div class="k">Media forensics</div>
+<div class="title" role="heading" aria-level="1">Deepfake detection</div>
+<div class="sub">Inspect a face or review sampled video frames. Scores are screening signals, not proof.</div></div>
+<div class="runtime"><span class="chip">BlazeFace</span> <span class="chip">CPU · Sequential</span></div></div>
+""")
 
 try:
     extractor = load_face_extractor(min_face_conf)
@@ -144,7 +159,7 @@ except Exception:
 tab_image, tab_video = st.tabs(
     [
         ":material/image_search: Image Analyzer",
-        ":material/videocam: Video Analyzer — Frame-Level Screening",
+        ":material/videocam: Video · Frame-Level Screening",
     ]
 )
 
@@ -156,6 +171,9 @@ with tab_image:
         primary_model_key,
         crop_padding,
     )
+
+    if mode.startswith("Calibrated"):
+        st.caption("Platt calibration was fitted on benchmark preprocessing. Calibration under dual-scale crops needs independent validation.")
 
 with tab_video:
     render_week3b_video(extractor)
