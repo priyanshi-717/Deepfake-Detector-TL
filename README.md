@@ -1,63 +1,41 @@
-# Deepfake Detector
+# 🕵️ Deepfake Detection (Image & Video Analyzer)
 
-## Installation
+An end-to-end **Deepfake Detection Web App** that extracts faces from images and short videos using **OpenCV + MediaPipe**, classifies them using a **Calibrated Dual-Scale 3-Model Specialist Ensemble** (`tamarillo-small`, `siglip2`, and label-corrected `vit-v2`), and delivers transparent 3-tier confidence verdicts in a **Streamlit** dashboard.
 
-Clone the repository:
-
-```bash
-git clone https://github.com/priyanshi-717/Deepfake-Detector-TL.git
-cd Deepfake-Detector-TL
-```
-
-Install dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
-
-
-### 📖 Detailed Description
-
-AI-generated faces and deepfake videos are everywhere today. In this project, you will build a **Deepfake Detection Web App** that takes an image or short video, extracts faces frame-by-frame, and predicts whether the media is **Real or AI-Manipulated**, highlighting suspicious confidence scores.
-
-**1st-Year Friendly Approach:** You do **not** need to train massive Vision Transformers from scratch! You will start by learning how face detection and pre-trained deep learning models work (using HuggingFace / PyTorch), build an end-to-end **Streamlit or Gradio web app**, and then optionally fine-tune or compare two models in Week 3.
-
-### 🎯 Pre-requisites & What You’ll Learn
-
-- **Pre-requisites:** Basic Python. Curiosity about AI & Computer Vision—all ML/PyTorch basics are covered in Week 1!
-- **What You’ll Learn:** Video/image processing with OpenCV, face cropping (MediaPipe/MTCNN), using pre-trained CNN/ViT deepfake classifiers from HuggingFace, evaluating accuracy/false positives, and deploying an interactive AI demo.
-### 📅 4-Week Roadmap (Learn + Build)
-
-- **Week 1 — Python CV & ML Foundations (Learn)**
-    - Set up Python, Google Colab (free GPU!), OpenCV, and PyTorch/HuggingFace `transformers`.
-    - Learn how images are represented as tensors and how CNNs / Vision Transformers classify images.
-    - *Milestone:* Load a sample video, extract frames, and crop faces automatically using OpenCV/MediaPipe.
-- **Week 2 — Pre-Trained Detector MVP (Core MVP)**
-    - Run an open-source pre-trained deepfake image/face classifier (from HuggingFace) on cropped faces.
-    - Build a simple **Streamlit** app where a user uploads an image and gets a Real vs. Fake confidence score.
-    - *Milestone:* Working image deepfake detector web app.
-- **Week 3 — Video Analysis & Model Comparison (Tinker Twist)**
-    - Extend the pipeline to short videos: sample N frames, run face detection + classification on each, and aggregate scores across time.
-    - Test on a small public benchmark subset (e.g., FaceForensics++ samples or Celeb-DF) and visualize where the model succeeds or fails.
-    - *Milestone:* Video-ready detector + accuracy/confusion matrix report.
-- **Week 4 — Polish, Deploy & Demo**
-    - Deploy your app to **HuggingFace Spaces** or **Streamlit Cloud** (free!).
-    - Write a clear README explaining the pipeline and record your 2-minute demo video.
+**Contributor:** Dishank Tongaria (`25115047`)  
+**Branch:** `feature/25115047-Dishank-Tongaria`
 
 ---
 
-### 📚 Learning & Implementation Resources
+## Progress & Roadmap
 
-- **Deep Learning Basics (Beginner-Friendly):** 3Blue1Brown — Neural Networks · PyTorch 60-Minute Blitz
-- **Pre-Trained Models & Hosting:** HuggingFace Transformers Docs · Streamlit Quickstart
-- **Face Extraction:** MediaPipe Face Detector (Python)
-- **Datasets (Small Samples):** Kaggle Deepfake Detection Datasets
+- [x] **Week 1 — CV & Face Extraction Pipeline:** Modular face detection and padded face cropping for both images and sampled video frames (`src/face_extractor.py`).
+- [x] **Week 2 — Pre-Trained Detector MVP:** Multi-model PyTorch/HuggingFace classifier (`src/detector.py`) and interactive Streamlit Image Analyzer with 3-tier confidence verdicts (`app.py`).
+- [x] **Week 3A — Video Analyzer & 5-Model GPU Stress Test:** Frame-by-frame video suspicion timeline and Top 3 suspicious faces (`src/video_analyzer.py`, `src/video_ui.py`), plus a Google Colab T4 GPU benchmark across clean and WhatsApp-style JPEG Q65 recompressed splits (`results/benchmark_summary.csv`, `results/benchmark_predictions.csv`).
+- [x] **Week 3B — Calibration, Bug Audit & Dual-Scale Ensemble:** Identified and corrected an upstream HuggingFace `config.json` label-inversion bug in `vit-v2`, fitted a 5-fold cross-validated **Platt-calibrated 3-model logit ensemble** (`src/detector_config.py`), and deployed a RAM-safe sequential `ModelPool` with adaptive padding and a **WhatsApp / Social-Media Guard** preset (`src/detector.py`, `src/week3b_ui.py`).
+- [ ] **Week 4 — Deployment & Demo:** Public deployment on Streamlit Community Cloud and 2-minute walkthrough video.
 
 ---
 
-### 📦 Deliverables
+## Architecture (Week 3B — Calibrated Dual-Scale Ensemble)
 
-- [ ]  End-to-end face-extraction + Real/Fake classification pipeline (image + short video)
-- [ ]  Deployed Streamlit / HuggingFace Spaces web app
-- [ ]  GitHub repo with accuracy notes + 2-minute demo video
+```text
+Input Image / Video
+        │
+        ▼
+[1] OpenCV + Pillow (EXIF orientation fix, BGR -> RGB conversion)
+        │
+        ▼
+[2] MediaPipe Tasks FaceDetector (BlazeFace Short-Range)
+    ├─ Wide Crop  (padding = 0.40) ──► tamarillo-small   (GenAI + Recompression Specialist)
+    └─ Tight Crop (padding = 0.10) ──► siglip2           (Modern AI / Face-Swap Specialist)
+                                   ──► vit-v2 corrected  (Legacy GAN Deepfake Specialist)
+        │
+        ▼
+[3] RAM-Safe Sequential ModelPool (max 1 model resident in RAM)
+    └─ Weighted Logit Fusion (0.15 / 0.10 / 0.75) + Platt Calibration (src/detector_config.py)
+        │
+        ▼
+[4] Streamlit Dashboard (app.py + src/week3b_ui.py + src/video_ui.py)
+    ├─ Tab 1 (Image): 3-Tier Calibrated Verdict + Specialist Breakdown + Compression Disagreement Alert
+    └─ Tab 2 (Video): Temporal Averaging + Suspicion Timeline + Peak Frame Alerts (tamarillo @ 0.40)
