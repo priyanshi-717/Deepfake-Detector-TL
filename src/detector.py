@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import gc
 import math
+import os
 import re
 from threading import RLock
 from typing import Any, Callable
@@ -22,6 +23,16 @@ PRODUCTION_MODELS = tuple(RECOMMENDED_PADDING)
 
 _FAKE_WORDS = {"fake", "deepfake", "artificial", "ai", "spoof", "manipulated", "synthetic"}
 _REAL_WORDS = {"real", "realism", "authentic", "human", "hum", "original"}
+
+
+def _log_memory(stage: str) -> None:
+    """Emit RSS memory usage to server logs when psutil is available."""
+    try:
+        import psutil
+        rss_mb = psutil.Process(os.getpid()).memory_info().rss / (1024 ** 2)
+        print(f"[RAM] {stage}: {rss_mb:.1f} MB", flush=True)
+    except Exception:
+        pass
 
 
 def _raw_fake_index(model_key: str, id2label: dict) -> int:
@@ -73,7 +84,6 @@ class DeepfakeDetector:
         self.model_name = spec["name"]
         repo = spec["repo_id"]
         self.processor = AutoImageProcessor.from_pretrained(repo, trust_remote_code=False)
-        # Use safetensors and explicit CPU dtype; no accelerate dependency.
         self.model = AutoModelForImageClassification.from_pretrained(
             repo, trust_remote_code=False, use_safetensors=True,
             torch_dtype=torch.float32 if device == "cpu" else torch.float16,
@@ -94,7 +104,6 @@ class DeepfakeDetector:
             if tuple(logits.shape) != (1, 2):
                 raise ValueError(f"Unexpected logits shape: {tuple(logits.shape)}")
             raw = float(torch.softmax(logits.float(), dim=-1)[0, self.fake_idx].item())
-        # Store the raw score explicitly regardless of display polarity.
         p = display_fake_prob(self.model_key, raw) if apply_inversion else raw
         return {
             "label": "Fake" if p >= 0.5 else "Real",
@@ -122,11 +131,7 @@ class LazyDetector:
 
 
 class ModelPool:
-    """Thread-safe one-model resource. Evict old weights BEFORE loading new ones.
-
-    A single pool per app process serializes loads and forwards across sessions.
-    Stable proxies can safely be held by Streamlit/video UI without pinning models.
-    """
+    """Thread-safe one-model resource. Evict old weights BEFORE loading new ones."""
     def __init__(self, device: str = "cpu", factory: Callable = DeepfakeDetector):
         self.device = device
         self._factory = factory
@@ -145,7 +150,9 @@ class ModelPool:
 
     def release(self) -> None:
         with self._lock:
-            if self._detector is not None:
+            had_detector = self._detector is not None
+            if had_detector:
+                _log_memory(f"Before evicting {self._key}")
                 self._detector.close()
             self._detector = None
             self._key = None
@@ -153,6 +160,8 @@ class ModelPool:
             if self.device == "cuda":
                 import torch
                 torch.cuda.empty_cache()
+            if had_detector:
+                _log_memory("After eviction")
 
     def predict(self, model_key: str, image: Image.Image, apply_inversion: bool = True) -> dict:
         with self._lock:
@@ -160,7 +169,10 @@ class ModelPool:
                 self.release()
                 self._detector = self._factory(model_key=model_key, device=self.device)
                 self._key = model_key
-            return self._detector.predict_face(image, apply_inversion=apply_inversion)
+                _log_memory(f"After loading {model_key}")
+            result = self._detector.predict_face(image, apply_inversion=apply_inversion)
+            _log_memory(f"After inference {model_key}")
+            return result
 
 
 class NoFaceError(ValueError):
@@ -202,42 +214,46 @@ def _iou(a: Any, b: Any) -> float:
     x1, y1, x2, y2 = map(float, a)
     u1, v1, u2, v2 = map(float, b)
     intersection = max(0.0, min(x2, u2) - max(x1, u1)) * max(0.0, min(y2, v2) - max(y1, v1))
-    union = max(0.0, x2-x1)*max(0.0, y2-y1)+max(0.0, u2-u1)*max(0.0, v2-v1)-intersection
+    union = max(0.0, x2 - x1) * max(0.0, y2 - y1) + max(0.0, u2 - u1) * max(0.0, v2 - v1) - intersection
     return intersection / union if union else 0.0
 
 
 def run_calibrated_ensemble(
     image_pil: Image.Image, extractor: Any, min_confidence: float = 0.5,
     detector_loader: Callable[[str], Any] | None = None, low_ram: bool = True,
+    progress_callback: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
-    """Score the same primary face at two scales, sequentially.
-
-    A supplied loader should return lazy proxies from one shared ModelPool
-    (or fresh noncached detectors). Do not pass an unbounded resource cache.
-    Raw ViT-v2 index 1 goes to the calibrated scoring function; display uses
-    index 0 via the complement. The config must retain INVERT_VIT_V2=True.
-    """
+    """Score the same primary face at two scales, sequentially."""
     if not INVERT_VIT_V2:
         raise ValueError("This raw-score pipeline requires INVERT_VIT_V2=True in detector_config.py.")
     if set(ENSEMBLE_WEIGHTS) != set(PRODUCTION_MODELS):
         raise ValueError("Unexpected calibration model keys.")
     if not 0 <= min_confidence <= 1:
         raise ValueError("min_confidence must be in [0, 1].")
+
+    if progress_callback:
+        progress_callback("Detecting face and preparing wide (0.40) & tight (0.10) crops…")
+
     rgb = image_pil.convert("RGB")
     tight_faces = extract_image_faces(rgb, extractor, 0.10, min_confidence)
     wide_faces = extract_image_faces(rgb, extractor, 0.40, min_confidence)
     if not tight_faces or not wide_faces:
-        raise NoFaceError("No face qualified at both scales.")
+        raise NoFaceError("No qualifying face detected at both crop scales.")
     tight = tight_faces[0]
     wide = max(wide_faces, key=lambda f: _iou(tight["bbox"], f["bbox"]))
     if _iou(tight["bbox"], wide["bbox"]) < 0.20:
         raise NoFaceError("Could not match the primary face across crop scales.")
+
     tight_crop, wide_crop = tight["crop"], wide["crop"]
     raw_probs, per_model = {}, {}
     pool = ModelPool() if detector_loader is None else None
     loader = pool.loader if pool else detector_loader
+    total_models = len(PRODUCTION_MODELS)
+
     try:
-        for key in PRODUCTION_MODELS:
+        for idx, key in enumerate(PRODUCTION_MODELS, start=1):
+            if progress_callback:
+                progress_callback(f"Running {MODEL_REGISTRY[key]['name']} ({idx}/{total_models})…")
             detector = loader(key)
             try:
                 prediction = detector.predict_face(
@@ -253,27 +269,34 @@ def run_calibrated_ensemble(
                 displayed = display_fake_prob(key, raw)
                 raw_probs[key] = raw
                 per_model[key] = {
-                    "raw_fake_prob": raw, "fake_prob": displayed, "real_prob": 1.0-displayed,
-                    "label": "Fake" if displayed >= .5 else "Real",
+                    "raw_fake_prob": raw, "fake_prob": displayed, "real_prob": 1.0 - displayed,
+                    "label": "Fake" if displayed >= 0.5 else "Real",
                     "padding": RECOMMENDED_PADDING[key],
                     "inversion_applied": key == "vit-v2",
                 }
             finally:
-                # Proxies do not own weights; fresh detectors can be reclaimed here.
                 del detector
                 if low_ram:
                     gc.collect()
+
+        if progress_callback:
+            progress_callback("Combining specialist predictions…")
+
         p = float(ensemble_fake_prob(raw_probs))
         warning = None
-        if raw_probs["tamarillo-small"] <= .20 and raw_probs["siglip2"] >= .80:
-            warning = ("Tamarillo strongly favors Real while SigLIP2 strongly favors Fake. "
-                       "Mobile/social-media compression may contribute to this disagreement. "
-                       "Review manually or compare using WhatsApp / Social-Media Guard.")
+        if raw_probs["tamarillo-small"] <= 0.20 and raw_probs["siglip2"] >= 0.80:
+            warning = (
+                "Strong specialist disagreement: Tamarillo favors Real while SigLIP2 favors Fake. "
+                "Mobile/social-media compression or domain shift may contribute to this gap. "
+                "Review the alternative Tamarillo-only score below and inspect manually."
+            )
         return {
-            "calibrated_fake_prob": p, "fake_prob": p, "real_prob": 1.0-p,
+            "calibrated_fake_prob": p, "fake_prob": p, "real_prob": 1.0 - p,
             "verdict": ensemble_verdict(p), "raw_probs": raw_probs,
             "per_model": per_model, "wide_crop_040": wide_crop, "tight_crop_010": tight_crop,
             "disagreement_warning": warning,
+            "selected_face": {"bbox": tight["bbox"], "confidence": tight["confidence"]},
+            "num_faces_detected": len(tight_faces),
         }
     finally:
         if pool is not None:

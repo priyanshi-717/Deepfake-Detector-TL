@@ -1,4 +1,4 @@
-"""Frame-level deepfake analysis using the existing extractor and detector."""
+"""Frame-level deepfake screening using the existing extractor and detector."""
 
 from __future__ import annotations
 
@@ -14,6 +14,9 @@ ProgressCallback = Callable[[int, int], None]
 REAL_THRESHOLD = 0.35
 FAKE_THRESHOLD = 0.65
 PEAK_THRESHOLD = 0.75
+MIN_SCORED_FRAMES = 3
+MAX_VIDEO_DURATION_SEC = 30.0
+MAX_VIDEO_PIXELS = 1920 * 1080
 
 TIMELINE_COLUMNS = (
     "frame_index",
@@ -27,6 +30,14 @@ TIMELINE_COLUMNS = (
 )
 
 
+def _thumbnail_crop(crop: Any) -> Any:
+    if hasattr(crop, "copy") and hasattr(crop, "thumbnail"):
+        thumb = crop.copy()
+        thumb.thumbnail((360, 360))
+        return thumb
+    return crop
+
+
 class VideoAnalyzer:
     """Classify the first (highest-confidence) face in each sampled frame."""
 
@@ -35,18 +46,18 @@ class VideoAnalyzer:
         video_path: str,
         extractor: FaceExtractor,
         detector: DeepfakeDetector,
-        max_frames: int = 12,
-        padding: float = 0.10,
+        max_frames: int = 8,
+        padding: float = 0.40,
         progress_callback: ProgressCallback | None = None,
     ) -> dict[str, Any]:
-        """Return video metadata, aggregate scores, timeline and top face crops.
-
-        Probabilities remain on the 0–1 scale. Missing detections are represented
-        by None, not zero, and excluded from aggregate probability statistics.
-        Progress is one-based and includes sampled frames without a face.
-        """
+        """Return video metadata, aggregate scores, timeline and top face crops."""
         frame_results, metadata = extractor.extract_faces_from_video(
-            video_path, max_frames=max_frames, padding=padding
+            video_path,
+            max_frames=max_frames,
+            padding=padding,
+            max_duration_sec=MAX_VIDEO_DURATION_SEC,
+            max_pixels=MAX_VIDEO_PIXELS,
+            max_faces_per_frame=1,
         )
 
         timeline: list[dict[str, Any]] = []
@@ -68,7 +79,6 @@ class VideoAnalyzer:
             }
 
             if faces:
-                # The extractor contract provides the highest-confidence face first.
                 face = faces[0]
                 prediction = detector.predict_face(face["crop"])
                 fake_prob = float(prediction["fake_prob"])
@@ -90,10 +100,9 @@ class VideoAnalyzer:
                         "fake_prob": fake_prob,
                         "real_prob": real_prob,
                         "label": row["label"],
-                        "crop": face["crop"],
+                        "crop": _thumbnail_crop(face["crop"]),
                     }
                 )
-                # Keep at most three crops; ties retain sampling order.
                 top_faces.sort(key=lambda item: item["fake_prob"], reverse=True)
                 del top_faces[3:]
 
@@ -120,14 +129,21 @@ class VideoAnalyzer:
                 "suspicious_frame_count": 0,
                 "suspicious_frame_ratio": None,
                 "overall_verdict": "No faces detected — unable to assess",
+                "insufficient_faces": True,
                 "peak_warning": False,
             }
 
         mean = fmean(scores)
         peak = max(scores)
         suspicious_count = sum(score >= FAKE_THRESHOLD for score in scores)
+        insufficient = len(scores) < MIN_SCORED_FRAMES
 
-        if mean >= FAKE_THRESHOLD:
+        if insufficient:
+            verdict = (
+                f"Insufficient face detections ({len(scores)}/{MIN_SCORED_FRAMES} "
+                "minimum frames) — manual review recommended"
+            )
+        elif mean >= FAKE_THRESHOLD:
             verdict = "Likely AI-Manipulated / Fake"
         elif mean <= REAL_THRESHOLD:
             verdict = "Likely Real"
@@ -142,6 +158,6 @@ class VideoAnalyzer:
             "suspicious_frame_count": suspicious_count,
             "suspicious_frame_ratio": suspicious_count / len(scores),
             "overall_verdict": verdict,
-            # Separate flag preserves the mean-based three-tier verdict.
+            "insufficient_faces": insufficient,
             "peak_warning": peak >= PEAK_THRESHOLD,
         }

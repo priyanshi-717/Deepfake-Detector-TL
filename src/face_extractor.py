@@ -2,8 +2,9 @@
 Face extraction module for images and videos using OpenCV and MediaPipe Tasks.
 """
 
+import math
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import cv2
 import mediapipe as mp
@@ -16,16 +17,8 @@ class FaceExtractor:
     """Detects and crops faces from RGB images and short video files."""
 
     def __init__(self, min_confidence: float = 0.5) -> None:
-        """
-        Initialize MediaPipe's BlazeFace detector (Tasks API).
-
-        Args:
-            min_confidence: Minimum detection score (0.0 to 1.0) to keep a face.
-        """
         self.min_confidence = min_confidence
 
-        # Auto-download the official 230 KB BlazeFace model into the local HF cache
-        # (kept outside the Git repo so we never commit binary model files).
         model_path = hf_hub_download(
             repo_id="litert-community/MediaPipe-FaceDetector-BlazeFace-Short-Range",
             filename="blaze_face_short_range.tflite",
@@ -44,24 +37,10 @@ class FaceExtractor:
         image_rgb: np.ndarray,
         padding: float = 0.25,
     ) -> List[Dict]:
-        """
-        Detect all faces in a single RGB image and return padded crops.
-
-        Args:
-            image_rgb: NumPy array of shape (H, W, 3) in RGB order (uint8).
-            padding: Extra margin around each face box (0.25 = 25% on each side)
-                     so chin, forehead, and hairline artifacts stay visible.
-
-        Returns:
-            List of dictionaries, sorted by highest confidence first:
-            [{"crop": PIL.Image, "bbox": (x1, y1, x2, y2), "confidence": float}]
-        """
         if image_rgb is None or image_rgb.size == 0:
             return []
 
         height, width, _ = image_rgb.shape
-
-        # MediaPipe requires a contiguous uint8 RGB array wrapped as an mp.Image
         rgb_contiguous = np.ascontiguousarray(image_rgb, dtype=np.uint8)
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_contiguous)
 
@@ -74,7 +53,6 @@ class FaceExtractor:
             bbox = detection.bounding_box
             score = float(detection.categories[0].score) if detection.categories else 0.0
 
-            # Expand bounding box by `padding` while clamping to image boundaries
             pad_x = int(bbox.width * padding)
             pad_y = int(bbox.height * padding)
 
@@ -95,7 +73,6 @@ class FaceExtractor:
                 }
             )
 
-        # Put the most confident face detection first
         faces.sort(key=lambda item: item["confidence"], reverse=True)
         return faces
 
@@ -103,62 +80,68 @@ class FaceExtractor:
     def draw_boxes(image_rgb: np.ndarray, faces: List[Dict]) -> np.ndarray:
         """Draw green bounding boxes and confidence labels on a copy of an RGB image."""
         annotated = image_rgb.copy()
+        min_dim = min(annotated.shape[:2]) if annotated.ndim >= 2 else 480
+        thickness = max(2, min_dim // 180)
+        font_scale = max(0.55, min(1.4, min_dim / 850.0))
+
         for idx, face in enumerate(faces, start=1):
-            x1, y1, x2, y2 = face["bbox"]
-            conf = face["confidence"]
-            cv2.rectangle(annotated, (x1, y1), (x2, y2), (0, 255, 0), 2)
+            x1, y1, x2, y2 = map(int, face["bbox"])
+            conf = float(face["confidence"])
+            cv2.rectangle(annotated, (x1, y1), (x2, y2), (0, 220, 80), thickness)
             label = f"Face {idx}: {conf * 100:.1f}%"
-            text_y = max(20, y1 - 10)
+            text_y = max(int(24 * font_scale), y1 - 8)
             cv2.putText(
                 annotated,
                 label,
                 (x1, text_y),
                 cv2.FONT_HERSHEY_SIMPLEX,
-                0.6,
-                (0, 255, 0),
-                2,
+                font_scale,
+                (0, 220, 80),
+                thickness,
+                cv2.LINE_AA,
             )
         return annotated
 
     def extract_faces_from_video(
         self,
         video_path: str,
-        max_frames: int = 16,
+        max_frames: int = 12,
         padding: float = 0.25,
+        max_duration_sec: Optional[float] = None,
+        max_pixels: Optional[int] = None,
+        max_faces_per_frame: Optional[int] = None,
     ) -> Tuple[List[Dict], Dict]:
-        """
-        Uniformly sample frames across a video and extract faces from each frame.
-
-        Args:
-            video_path: Path to an MP4/AVI/MOV video file.
-            max_frames: Maximum evenly spaced frames to analyze.
-            padding: Extra margin around each detected face box.
-
-        Returns:
-            (frame_results, metadata)
-            - frame_results: list of {"frame_index", "timestamp_sec", "faces"}
-            - metadata: dict with fps, total_frames, duration_sec, sampled_frames
-        """
+        """Uniformly sample frames across a video and extract faces from each frame."""
         path = Path(video_path)
         if not path.exists():
             raise FileNotFoundError(f"Video file not found: {video_path}")
 
         cap = cv2.VideoCapture(str(path))
         if not cap.isOpened():
-            raise ValueError(f"OpenCV could not open video: {video_path}")
+            raise ValueError("Unable to open video. Please upload a valid MP4, MOV, or AVI file.")
 
         try:
-            fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
-            total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-            duration_sec = round(total_frames / fps, 2) if total_frames > 0 else 0.0
+            fps = float(cap.get(cv2.CAP_PROP_FPS))
+            raw_frames = float(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+            width = float(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+            height = float(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
 
-            # Pick evenly spaced frame numbers across the full video timeline
-            if total_frames > 0:
-                num_samples = min(max_frames, total_frames)
-                sample_indices = np.linspace(0, total_frames - 1, num=num_samples, dtype=int)
-                sample_indices = sorted(set(int(i) for i in sample_indices))
-            else:
-                sample_indices = list(range(max_frames))
+            if not all(math.isfinite(v) and v > 0 for v in (fps, raw_frames, width, height)):
+                raise ValueError("Invalid or unsupported video metadata.")
+
+            total_frames = int(raw_frames)
+            duration_sec = round(total_frames / fps, 2)
+
+            if max_duration_sec is not None and (total_frames / fps) > max_duration_sec:
+                raise ValueError(
+                    f"Video duration ({duration_sec:.1f}s) exceeds the {int(max_duration_sec)}-second limit."
+                )
+            if max_pixels is not None and (width * height) > max_pixels:
+                raise ValueError("Video resolution exceeds the Full HD (1920×1080) limit.")
+
+            num_samples = min(max_frames, total_frames)
+            sample_indices = np.linspace(0, total_frames - 1, num=num_samples, dtype=int)
+            sample_indices = sorted(set(int(i) for i in sample_indices))
 
             frame_results: List[Dict] = []
             for frame_idx in sample_indices:
@@ -167,9 +150,10 @@ class FaceExtractor:
                 if not success or frame_bgr is None:
                     continue
 
-                # Convert OpenCV BGR -> RGB before sending to MediaPipe
                 frame_rgb = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
                 faces = self.extract_faces_from_image(frame_rgb, padding=padding)
+                if max_faces_per_frame is not None:
+                    faces = faces[:max_faces_per_frame]
 
                 frame_results.append(
                     {
