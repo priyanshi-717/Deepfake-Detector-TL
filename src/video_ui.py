@@ -1,4 +1,4 @@
-"""Drop-in Streamlit video-screening tab for the application."""
+"""Dark forensic Streamlit video-screening tab."""
 
 from __future__ import annotations
 
@@ -83,22 +83,52 @@ def _run_analysis(
         progress.empty()
 
 
+def _render_video_empty_state() -> None:
+    """Landing guide shown before a video is uploaded."""
+    c1, c2, c3 = st.columns(3, gap="medium")
+    with c1:
+        with st.container(border=True):
+            st.markdown("##### :material/movie_filter: 1. Uniform Sampling")
+            st.caption(
+                "Samples **4–12 evenly spaced frames** across clips up to **30 seconds** "
+                "(Full HD / 25 MB max) and tracks the highest-confidence face per frame."
+            )
+    with c2:
+        with st.container(border=True):
+            st.markdown("##### :material/speed: 2. CPU-Optimized Classifier")
+            st.caption(
+                "Runs **Tamarillo Small @ 0.40 padding** for fast CPU screening. Strong on "
+                "modern synthetic imagery in our image benchmark, but limited sensitivity to legacy face-swaps."
+            )
+    with c3:
+        with st.container(border=True):
+            st.markdown("##### :material/ssid_chart: 3. Peak Alerts & Audit CSV")
+            st.caption(
+                "Flags isolated high-scoring frames (≥ 75%) even when the clip average looks low, "
+                "surfaces the Top 3 crops, and exports the full per-frame timeline to CSV."
+            )
+
+
 def _render_timeline(timeline_df: pd.DataFrame) -> None:
-    """Plot uncalibrated scores on a fixed 0–100% scale without interpolating gaps."""
-    st.markdown("**Suspicion Timeline**")
+    """Plot dark-mode uncalibrated frame scores on a fixed 0–100% scale."""
+    st.markdown("##### :material/timeline: Suspicion Timeline")
     if timeline_df.empty:
         st.info("No sampled frames are available to plot.")
         return
 
     chart_df = timeline_df.copy()
-    chart_df["fake_pct"] = pd.to_numeric(
-        chart_df["fake_prob"], errors="coerce"
-    ) * 100.0
+    chart_df["fake_pct"] = pd.to_numeric(chart_df["fake_prob"], errors="coerce") * 100.0
     chart_df["segment"] = (~chart_df["has_face"]).cumsum()
+
     timestamp_min = float(chart_df["timestamp_sec"].min())
     timestamp_max = float(chart_df["timestamp_sec"].max())
     if timestamp_min == timestamp_max:
         timestamp_max = timestamp_min + 1.0
+
+    plot_df = chart_df.dropna(subset=["fake_pct"])
+    if plot_df.empty:
+        st.info("No faces were detected in the sampled frames to plot.")
+        return
 
     x = alt.X(
         "timestamp_sec:Q",
@@ -112,12 +142,17 @@ def _render_timeline(timeline_df: pd.DataFrame) -> None:
         axis=alt.Axis(values=[0, 25, 50, 75, 100]),
     )
 
-    base = alt.Chart(chart_df).encode(x=x, y=y)
-    line = base.mark_line(color="#6366F1", strokeWidth=2).encode(
+    base = alt.Chart(plot_df).encode(x=x, y=y)
+    area = base.mark_area(color="#6366F1", opacity=0.18).encode(
+        y=alt.Y("fake_pct:Q", stack=None, scale=alt.Scale(domain=[0, 100], nice=False)),
         detail="segment:N",
         order="timestamp_sec:Q",
     )
-    points = base.mark_circle(size=65, color="#6366F1").encode(
+    line = base.mark_line(color="#818CF8", strokeWidth=2.5).encode(
+        detail="segment:N",
+        order="timestamp_sec:Q",
+    )
+    points = base.mark_circle(size=75, color="#A5B4FC", stroke="#0B1120", strokeWidth=1.5).encode(
         tooltip=[
             alt.Tooltip("frame_index:Q", title="Frame"),
             alt.Tooltip("timestamp_sec:Q", title="Time (s)", format=".2f"),
@@ -129,16 +164,12 @@ def _render_timeline(timeline_df: pd.DataFrame) -> None:
     thresholds = pd.DataFrame(
         {
             "threshold": [REAL_THRESHOLD * 100, FAKE_THRESHOLD * 100],
-            "boundary": ["Likely real boundary", "Likely fake boundary"],
-            "color": ["#16A34A", "#DC2626"],
+            "boundary": ["Likely real boundary (35%)", "Likely fake boundary (65%)"],
+            "color": ["#10B981", "#F43F5E"],
         }
     )
-    rules = alt.Chart(thresholds).mark_rule(strokeDash=[6, 4]).encode(
-        y=alt.Y(
-            "threshold:Q",
-            title="Fake score (%)",
-            scale=alt.Scale(domain=[0, 100], nice=False),
-        ),
+    rules = alt.Chart(thresholds).mark_rule(strokeDash=[6, 4], strokeWidth=1.5).encode(
+        y=alt.Y("threshold:Q", scale=alt.Scale(domain=[0, 100], nice=False)),
         color=alt.Color("color:N", scale=None, legend=None),
         tooltip=[
             alt.Tooltip("boundary:N", title="Threshold"),
@@ -146,135 +177,147 @@ def _render_timeline(timeline_df: pd.DataFrame) -> None:
         ],
     )
 
-    chart = (rules + line + points).properties(height=175)
+    chart = (
+        (rules + area + line + points)
+        .properties(height=210)
+        .configure_view(stroke=None)
+        .configure_axis(gridColor="#1E293B", domainColor="#334155", tickColor="#334155")
+    )
     st.altair_chart(chart, width="stretch")
     st.caption(
-        "Green dashed: 35% · Red dashed: 65% · Gaps: no face detected. "
+        "Emerald dashed: 35% · Rose dashed: 65% · Gaps: no face detected. "
         "Scores are uncalibrated frame-level screening signals."
     )
 
 
 def _render_preview(video_bytes: bytes, extension: str) -> None:
-    """Keep landscape and portrait previews compact within the video tab."""
+    """Keep landscape and portrait previews compact inside the video card."""
     st.html(
         """
         <style>
         .st-key-week3a_preview video {
-            max-height: 220px !important;
-            max-width: 100%;
+            max-height: 250px !important;
+            width: 100%;
             object-fit: contain;
-        }
-        .st-key-week3a_faces img {
-            max-height: 120px;
-            max-width: 100%;
-            object-fit: contain;
+            border-radius: 0.5rem;
+            background: #020617;
         }
         </style>
         """
     )
     with st.container(key="week3a_preview", gap="xsmall"):
-        st.markdown("**Video Preview**")
+        st.markdown("##### :material/smart_display: Video Source")
         st.video(
             video_bytes,
             format=_MIME_TYPES.get(extension, "video/mp4"),
-            width=300,
+            width="stretch",
         )
 
 
 def _render_summary(result: dict[str, Any]) -> None:
-    """Display the verdict, four primary KPIs, and peak override alerts."""
+    """Display verdict banner, peak overrides, and 2x2 bordered KPIs."""
     summary = result["summary"]
     mean = summary["mean_fake_prob"]
     peak = summary["max_fake_prob"]
     verdict = summary["overall_verdict"]
-    st.markdown("**Screening Summary**")
+
+    st.markdown("##### :material/analytics: Screening Summary")
 
     if mean is None or summary.get("insufficient_faces", False):
-        st.warning(verdict)
+        st.warning(f"**Verdict:** {verdict}", icon=":material/gpp_maybe:")
     elif summary["peak_warning"] and mean <= REAL_THRESHOLD:
         st.warning(
-            "Low average score, but a suspicious frame was detected. "
-            "Manual review recommended."
+            "**Manual Review Recommended:** Low average score, but a suspicious frame "
+            "crossed the peak alert threshold.",
+            icon=":material/warning:",
         )
     elif mean >= FAKE_THRESHOLD:
-        st.error(verdict)
+        st.error(f"**Verdict:** {verdict}", icon=":material/gpp_bad:")
     elif mean <= REAL_THRESHOLD:
-        st.success(verdict)
+        st.success(f"**Verdict:** {verdict}", icon=":material/gpp_good:")
     else:
-        st.warning(verdict)
+        st.warning(f"**Verdict:** {verdict}", icon=":material/gpp_maybe:")
 
     if summary["peak_warning"] and peak is not None:
         st.warning(
             f"Peak alert: {_percentage(peak)} (≥ {PEAK_THRESHOLD:.0%}). "
-            "Review the highest-scoring frames below."
+            "Inspect the highest-scoring frames below.",
+            icon=":material/priority_high:",
         )
 
     avg_col, peak_col = st.columns(2, gap="small")
-    avg_col.metric("Avg Fake Score", _percentage(mean))
-    peak_col.metric("Peak Fake Score", _percentage(peak))
+    avg_col.metric("Avg Fake Score", _percentage(mean), border=True)
+    peak_col.metric("Peak Fake Score", _percentage(peak), border=True)
 
     frames_col, suspicious_col = st.columns(2, gap="small")
     frames_col.metric(
         "Frames Analyzed",
         f"{summary['frames_with_faces']}/{len(result['timeline'])}",
+        border=True,
         help="Frames with a classified face / sampled frames.",
     )
     suspicious_col.metric(
         "Suspicious Frames",
         str(summary["suspicious_frame_count"]),
+        border=True,
         help="Scored frames at or above 65%.",
     )
     st.caption(
         f"Min fake score: {_percentage(summary['min_fake_prob'])} · "
-        f"Suspicious share: {_percentage(summary['suspicious_frame_ratio'])} "
-        "of scored frames"
+        f"Suspicious share: {_percentage(summary['suspicious_frame_ratio'])} of scored frames"
     )
 
 
 def _render_metadata(metadata: dict[str, Any]) -> None:
-    st.caption(
-        f"{metadata['duration_sec']:.1f} s · "
-        f"{metadata['fps']:.1f} FPS · "
-        f"{metadata['total_frames']:,} total frames · "
-        f"{metadata['sampled_frames']} sampled"
+    st.markdown(
+        f":gray-badge[{metadata['duration_sec']:.1f} s] "
+        f":gray-badge[{metadata['fps']:.1f} FPS] "
+        f":gray-badge[{metadata['total_frames']:,} frames] "
+        f":blue-badge[{metadata['sampled_frames']} sampled]"
     )
 
 
 def _render_details(result: dict[str, Any], filename: str) -> None:
     timeline_df = pd.DataFrame(result["timeline"], columns=TIMELINE_COLUMNS)
-    _render_timeline(timeline_df)
 
-    title_col, download_col = st.columns([2, 1], vertical_alignment="center")
-    title_col.markdown("**Top 3 Most Suspicious Faces**")
-    download_col.download_button(
-        "Download CSV",
-        data=timeline_df.to_csv(index=False, na_rep="").encode("utf-8"),
-        file_name=f"{Path(filename).stem}_timeline.csv",
-        mime="text/csv",
-        key="week3a_video_download",
-        on_click="ignore",
-        width="stretch",
-    )
+    with st.container(border=True):
+        _render_timeline(timeline_df)
 
-    top_faces = result["top_suspicious_faces"]
-    if not top_faces:
-        st.info("No face crops were available for review.")
-    else:
-        with st.container(key="week3a_faces", gap="xsmall"):
-            for column, face in zip(st.columns(3, gap="small"), top_faces):
+    with st.container(border=True):
+        title_col, download_col = st.columns([3, 1.1], vertical_alignment="center")
+        title_col.markdown("##### :material/burst_mode: Top 3 Highest-Scoring Frames")
+        download_col.download_button(
+            "Download CSV",
+            icon=":material/download:",
+            data=timeline_df.to_csv(index=False, na_rep="").encode("utf-8"),
+            file_name=f"{Path(filename).stem}_timeline.csv",
+            mime="text/csv",
+            key="week3a_video_download",
+            on_click="ignore",
+            width="stretch",
+        )
+
+        top_faces = result["top_suspicious_faces"]
+        if not top_faces:
+            st.info("No face crops were available for review.")
+        else:
+            cols = st.columns(3, gap="medium")
+            for idx, (column, face) in enumerate(zip(cols, top_faces), start=1):
                 with column:
-                    with st.container(width=144, gap="xsmall"):
-                        st.image(face["crop"], width="stretch")
-                        st.caption(
-                            f"{face['timestamp_sec']:.2f} s · "
-                            f"Fake score: {_percentage(face['fake_prob'])}"
+                    with st.container(border=True):
+                        p = float(face["fake_prob"])
+                        badge_color = "red" if p >= FAKE_THRESHOLD else "green" if p <= REAL_THRESHOLD else "orange"
+                        st.markdown(
+                            f"**#{idx} · {face['timestamp_sec']:.2f} s** "
+                            f":{badge_color}-badge[{p:.1%} fake]"
                         )
+                        st.image(face["crop"], width="stretch")
 
-    st.caption(
-        "Frame-level scores are uncalibrated screening signals, not proof. "
-        "Only the highest-confidence face per sampled frame is analyzed; "
-        "audio sync and edits between sampled frames are not evaluated."
-    )
+        st.caption(
+            "Frame-level scores use Tamarillo @ 0.40 (uncalibrated screening signals, not proof). "
+            "Strong on modern synthetic imagery in our image benchmark, but limited sensitivity to "
+            "traditional face-swaps; audio sync and unsampled frames are not evaluated."
+        )
 
 
 def render_video_tab(
@@ -283,39 +326,42 @@ def render_video_tab(
     crop_padding: float,
     get_verdict_fn: Callable[[float], Any] | None = None,
 ) -> None:
-    """Render the video-screening tab; run inference only on an explicit button click."""
-    del get_verdict_fn  # Verdict is computed cleanly inside VideoAnalyzer._summarize().
+    """Render the dark forensic video-screening tab."""
+    del get_verdict_fn
     with st.container(key="week3a_video_dashboard", gap="small"):
-        upload_col, control_col = st.columns([3, 2], gap="small")
-        with upload_col:
-            upload = st.file_uploader(
-                "Upload a video",
-                type=["mp4", "mov", "avi"],
-                key="week3a_video_upload",
-            )
-            st.caption(
-                "Limits: ≤ 25 MB, ≤ 30 s, up to Full HD (1920×1080). "
-                "MP4 (H.264) works best for browser preview."
-            )
-        with control_col:
-            max_frames = st.slider(
-                "Frames to Sample",
-                min_value=4,
-                max_value=12,
-                value=8,
-                step=2,
-                key="week3a_video_frames",
-            )
-            analyze = st.button(
-                "Analyze Video",
-                type="primary",
-                disabled=upload is None,
-                key="week3a_video_analyze",
-                width="stretch",
-            )
+        with st.container(border=True):
+            upload_col, control_col = st.columns([2.6, 1.4], gap="medium", vertical_alignment="bottom")
+            with upload_col:
+                upload = st.file_uploader(
+                    "Upload a short clip for frame-level screening",
+                    type=["mp4", "mov", "avi"],
+                    key="week3a_video_upload",
+                )
+                st.caption(
+                    "Limits: ≤ 25 MB · ≤ 30 s · up to Full HD (1920×1080). "
+                    "MP4 (H.264) works best for browser preview."
+                )
+            with control_col:
+                max_frames = st.slider(
+                    "Frames to Sample",
+                    min_value=4,
+                    max_value=12,
+                    value=8,
+                    step=2,
+                    key="week3a_video_frames",
+                )
+                analyze = st.button(
+                    "Analyze Video",
+                    type="primary",
+                    icon=":material/play_arrow:",
+                    disabled=upload is None,
+                    key="week3a_video_analyze",
+                    width="stretch",
+                )
 
         if upload is None:
             st.session_state.pop(_STATE_KEY, None)
+            _render_video_empty_state()
             return
 
         video_bytes = upload.getvalue()
@@ -337,45 +383,58 @@ def render_video_tab(
             st.session_state.pop(_STATE_KEY, None)
             saved = None
 
-        preview_col, summary_col = st.columns([2, 3], gap="medium")
+        preview_col, summary_col = st.columns([1.15, 1.55], gap="medium")
         with preview_col:
-            _render_preview(video_bytes, extension)
+            with st.container(border=True):
+                _render_preview(video_bytes, extension)
+                if saved is not None:
+                    _render_metadata(saved["result"]["metadata"])
 
         if analyze:
             st.session_state.pop(_STATE_KEY, None)
             with summary_col:
-                try:
-                    result = _run_analysis(
-                        video_bytes,
-                        extension,
-                        extractor,
-                        detector,
-                        max_frames,
-                        crop_padding,
-                    )
-                except ValueError as exc:
-                    st.error(str(exc))
-                    return
-                except Exception:
-                    logging.exception("Video analysis failed")
-                    st.error(
-                        "Video analysis could not be completed. "
-                        "Please retry with a shorter MP4 (H.264) clip."
-                    )
-                    return
+                with st.container(border=True):
+                    try:
+                        result = _run_analysis(
+                            video_bytes,
+                            extension,
+                            extractor,
+                            detector,
+                            max_frames,
+                            crop_padding,
+                        )
+                    except ValueError as exc:
+                        st.error(str(exc))
+                        return
+                    except Exception:
+                        logging.exception("Video analysis failed")
+                        st.error(
+                            "Video analysis could not be completed. "
+                            "Please retry with a shorter MP4 (H.264) clip."
+                        )
+                        return
 
             saved = {"signature": signature, "result": result}
             st.session_state[_STATE_KEY] = saved
+            st.rerun()
 
         if saved is None:
-            summary_col.info(
-                "Click Analyze Video to run frame-level screening with the current settings."
-            )
+            with summary_col:
+                with st.container(border=True):
+                    st.markdown("##### Ready to Screen")
+                    st.info(
+                        f"Click **Analyze Video** above to sample **{max_frames} frames** "
+                        "using Tamarillo Small @ 0.40.",
+                        icon=":material/play_circle:",
+                    )
+                    st.caption(
+                        "Note: Video screening prioritizes CPU responsiveness and modern synthetic "
+                        "imagery; traditional face-swaps may be missed."
+                    )
             return
 
         result = saved["result"]
-        with preview_col:
-            _render_metadata(result["metadata"])
         with summary_col:
-            _render_summary(result)
+            with st.container(border=True):
+                _render_summary(result)
         _render_details(result, upload.name)

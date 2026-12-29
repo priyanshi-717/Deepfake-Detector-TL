@@ -1,5 +1,5 @@
 """
-Deepfake Detection Web App (Week 4 — Cloud-Hardened Ensemble & Video Screening)
+Deepfake Detection Web App (Week 4 — Dark Forensic UI + Cloud-Hardened Pipeline)
 Run locally with: streamlit run app.py
 """
 
@@ -7,6 +7,7 @@ import logging
 
 import streamlit as st
 
+from src.detector_config import ENSEMBLE_WEIGHTS, THRESHOLDS
 from src.face_extractor import FaceExtractor
 from src.week3b_ui import (
     render_detection_controls,
@@ -16,40 +17,43 @@ from src.week3b_ui import (
 
 
 # ---------------------------------------------------------------------------
-# Page configuration
+# Page configuration & minimal dark layout polish
 # ---------------------------------------------------------------------------
 st.set_page_config(
-    page_title="Deepfake Detector — Image & Video Analyzer",
-    page_icon="🕵️",
+    page_title="Deepfake Forensics — Image & Video Screening",
+    page_icon="🛡️",
     layout="wide",
+    initial_sidebar_state="expanded",
 )
 
-st.markdown(
+st.html(
     """
     <style>
         .block-container {
-            padding-top: 3rem;
-            padding-bottom: 1rem;
-            padding-left: 2rem;
-            padding-right: 2rem;
-            max-width: 100%;
-        }
-        [data-testid="stMetricValue"] {
-            font-size: 1.5rem;
-            font-weight: 600;
+            padding-top: 2rem;
+            padding-bottom: 2rem;
+            max-width: 1360px;
         }
         [data-testid="stMetricLabel"] p {
-            font-size: 0.85rem;
+            font-size: 0.8rem;
+            letter-spacing: 0.02em;
+            color: #94A3B8;
         }
-        [data-testid="stVerticalBlock"] {
-            gap: 0.65rem;
+        [data-testid="stTabs"] button[role="tab"] {
+            font-weight: 600;
+            font-size: 0.95rem;
+            padding-top: 0.55rem;
+            padding-bottom: 0.55rem;
         }
-        [data-testid="stAlertContainer"] {
-            padding: 0.6rem;
+        .df-hero-sub {
+            color: #94A3B8;
+            font-size: 0.96rem;
+            margin-top: -0.35rem;
+            margin-bottom: 0.55rem;
+            line-height: 1.5;
         }
     </style>
-    """,
-    unsafe_allow_html=True,
+    """
 )
 
 
@@ -69,7 +73,7 @@ def _configure_cpu_threads() -> bool:
     return True
 
 
-@st.cache_resource(max_entries=1, show_spinner="Loading face detector...")
+@st.cache_resource(max_entries=1, show_spinner="Loading MediaPipe face detector…")
 def load_face_extractor(min_confidence: float) -> FaceExtractor:
     return FaceExtractor(min_confidence=min_confidence)
 
@@ -81,12 +85,12 @@ _configure_cpu_threads()
 # Sidebar settings
 # ---------------------------------------------------------------------------
 with st.sidebar:
-    st.header("Analysis Settings")
+    st.markdown("### :material/tune: Analysis Settings")
 
     mode, primary_model_key, crop_padding = render_detection_controls()
 
     st.divider()
-    with st.expander("Advanced Face Detection", expanded=False):
+    with st.expander("Advanced Face Detection", icon=":material/face:", expanded=False):
         min_face_conf = st.slider(
             "Min Face Detection Confidence",
             min_value=0.20,
@@ -95,21 +99,39 @@ with st.sidebar:
             step=0.05,
         )
 
-    st.divider()
+    with st.container(border=True):
+        st.markdown("**Pipeline Specs**")
+        st.caption(
+            f"**Weights:** Tamarillo {ENSEMBLE_WEIGHTS['tamarillo-small']:.0%} · "
+            f"SigLIP2 {ENSEMBLE_WEIGHTS['siglip2']:.0%} · "
+            f"ViT-v2 {ENSEMBLE_WEIGHTS['vit-v2']:.0%}\n\n"
+            f"**Calibrated Bands:** ≤ {THRESHOLDS['low_thresh']:.1%} Real · "
+            f"≥ {THRESHOLDS['high_thresh']:.1%} Fake\n\n"
+            "**Cloud Runtime:** CPU · Sequential ModelPool (~1.19 GB peak RSS)"
+        )
+
     st.caption(
-        "Note: Pre-trained detectors are probabilistic screening tools—not definitive proof. "
-        "Smartphone computational photography (HDR/denoising) and social-media compression "
-        "can cause false positives on real photos."
+        "Pre-trained detectors provide probabilistic screening signals, not proof. "
+        "Smartphone HDR/denoising and social-media recompression can trigger false positives."
     )
 
 
 # ---------------------------------------------------------------------------
-# Main Header & Tabs
+# Main Hero Header & Tabs
 # ---------------------------------------------------------------------------
-st.title("🕵️ Deepfake Detection — Image & Video Analyzer")
-st.write(
-    "Detect faces with **MediaPipe** and run a **Calibrated 3-Model Dual-Scale Ensemble** "
-    "(Tamarillo @ 0.40 + SigLIP2 @ 0.10 + corrected ViT-v2 @ 0.10) or **Social-Media Check**."
+st.markdown("## :material/verified_user: Deepfake Detection — Image & Video Screening")
+st.html(
+    '<div class="df-hero-sub">'
+    "Face-level forensic screening powered by <strong>MediaPipe BlazeFace</strong>, "
+    "a <strong>Platt-calibrated 3-model dual-scale ensemble</strong>, and "
+    "<strong>frame-level video screening</strong>."
+    "</div>"
+)
+st.markdown(
+    ":primary-badge[:material/layers: Dual-Scale 0.40 / 0.10] "
+    ":violet-badge[:material/monitoring: Platt-Calibrated Ensemble] "
+    ":green-badge[:material/memory: Sequential CPU Pool] "
+    ":gray-badge[:material/policy: Abstention-Aware]"
 )
 
 try:
@@ -119,7 +141,12 @@ except Exception:
     st.error("Face detector could not initialize. Please refresh and retry shortly.")
     st.stop()
 
-tab_image, tab_video = st.tabs(["Image Analyzer", "Video Analyzer — Frame-Level Screening"])
+tab_image, tab_video = st.tabs(
+    [
+        ":material/image_search: Image Analyzer",
+        ":material/videocam: Video Analyzer — Frame-Level Screening",
+    ]
+)
 
 with tab_image:
     render_image_tab(
