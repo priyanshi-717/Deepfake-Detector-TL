@@ -3,19 +3,21 @@ maxUploadSize = 25
 
 [client]
 showErrorDetails = "none"
+toolbarMode = "minimal"
 
 [theme]
 base = "dark"
-primaryColor = "#56E3CF"
-backgroundColor = "#090E14"
-secondaryBackgroundColor = "#16222D"
-textColor = "#ECF3F8"
-borderColor = "#273540"
-baseRadius = "0.7rem"
+primaryColor = "#51E1D0"
+backgroundColor = "#0A0E15"
+secondaryBackgroundColor = "#151E2B"
+textColor = "#EFF4FA"
+borderColor = "#293444"
+baseRadius = "0.65rem"
 showSidebarBorder = true
 showWidgetBorder = true
 font = "sans serif"
 
 [theme.sidebar]
-backgroundColor = "#0E151E"
-secondaryBackgroundColor = "#192633"
+backgroundColor = "#101621"
+secondaryBackgroundColor = "#192433"
+borderColor = "#2B3749"

@@ -1,12 +1,13 @@
-"""Dark forensic UI for image analysis, explainable specialist breakdown, and video entry."""
+"""Traceframe image screening and shared presentation helpers."""
+
 from __future__ import annotations
 
 import base64
 import hashlib
-import io
 import inspect
-from html import escape
+import io
 import logging
+from html import escape
 
 import numpy as np
 import streamlit as st
@@ -29,7 +30,7 @@ GUARD_MODE = "Social-Media Check (Tamarillo Only)"
 CUSTOM_MODE = "Single Model (Custom)"
 _STATE = "week3b_image_result"
 _MAX_IMAGE_BYTES = 8 * 1024 * 1024  # 8 MB
-_MAX_IMAGE_PIXELS = 12_000_000      # 12 MP
+_MAX_IMAGE_PIXELS = 12_000_000  # 12 MP
 
 
 @st.cache_resource(max_entries=1)
@@ -55,18 +56,20 @@ def render_detection_controls() -> tuple[str, str, float]:
         "Detection Mode",
         [ENSEMBLE_MODE, GUARD_MODE, CUSTOM_MODE],
         key="week3b_detection_mode",
+        label_visibility="collapsed",
+        width="stretch",
     )
     if mode == ENSEMBLE_MODE:
         st.sidebar.caption(
-            "Combines Tamarillo @ 0.40 (modern GenAI / compression-aware) with "
-            "SigLIP2 & corrected ViT-v2 @ 0.10 (fine facial artifacts)."
+            "Tamarillo (0.40) targets modern AI imagery and accounts for compression. "
+            "SigLIP2 and corrected ViT-v2 (0.10) inspect fine facial artifacts."
         )
         return mode, "tamarillo-small", 0.40
 
     if mode == GUARD_MODE:
         st.sidebar.caption(
-            "Tamarillo @ 0.40 padding. Alternative screening opinion when compression "
-            "artifacts are suspected; lower sensitivity to legacy face-swaps."
+            "Tamarillo uses 0.40 padding. Use this second opinion when you suspect "
+            "compression. It has limited sensitivity to traditional face-swaps."
         )
         return mode, "tamarillo-small", 0.40
 
@@ -87,79 +90,175 @@ def render_detection_controls() -> tuple[str, str, float]:
     return mode, model_key, padding
 
 
-def guide(video=False, ensemble=True):
-    """Decorative scan illustration and mode-specific instructions."""
+def icon(name: str) -> str:
+    """Use the same bundled Material Symbols as the native tabs and buttons."""
+    return f'<span class="symbol" aria-hidden="true">{escape(name)}</span>'
+
+
+def heading(symbol: str, title: str, badge: str = "") -> None:
+    tag = f'<span class="chip">{escape(badge)}</span>' if badge else ""
+    st.html(f"""
+      <div class="tf split">
+        <div class="section flex" role="heading" aria-level="2">
+          {icon(symbol)}{escape(title)}
+        </div>{tag}
+      </div>""")
+
+
+def note(title: str, detail: str) -> None:
+    st.html(f"""
+      <div class="tf note flex">{icon("info")}
+        <div><b>{escape(title)}</b><small>{escape(detail)}</small></div>
+      </div>""")
+
+
+def _scan_art(video: bool) -> str:
+    """Self-contained decorative vector. It never depicts an uploaded face."""
+    half = """
+      <path fill="#112f3c" stroke="#4ab2ba" d="M0-78L-26-74-44-63-56-43-59-18
+        -56 2-53 24-43 50-21 72-10 78 0 79Z"/>
+      <path fill="#1a4854" d="M0-78L-26-74-18-50 0-39ZM-59-18L-45-11-56 2Z
+        M-53 24L-29 14-43 50ZM-12-3L0-16 0 22-9 30ZM-23 45L-8 49 0 62Z"/>
+      <path stroke="#4da7b4" opacity=".8" d="M0-78L-18-50-44-63-39-39-56-43-45-23-59-18
+        M-26-74L-18-50-39-39-45-23-29-28-18-50 0-39-29-28-10-22 0-39
+        M-59-18L-45-11-45-23-56 2-45-11-29-18-29-28
+        M0-16L-10-22-12-3-29-18-10-22M0-16L-12-3-28 3-45-11
+        M-56 2L-42 10-45-11M-42 10L-28 3-29 14-12-3-9 17-29 14-16 27-9 17 0 22
+        M-53 24L-42 10-29 14-53 24-36 31-29 14-23 45-36 31-43 50-23 45
+        M-43 50L-24 61-23 45-21 72M-36 31L-16 27-23 45-7 39-9 30-16 27-12-3
+        M-16 27L-7 39 0 34-9 30 0 22M-23 45L-10 50 0 52-11 58-23 45
+        M-21 72L-11 58-24 61M0 79L-11 58 0 62M-11 58L-10 78"/>
+      <path stroke="#8af5e3" fill="#0c2430" d="M-43-9L-34-14-24-13-14-5-27-3-36-5Z"/>
+      <path stroke="#74dece" d="M-48-17L-35-23-16-18-9-12M0 22L-9 17-16 27-9 30 0 28
+        M-23 45L-6 40 0 41M-23 45L-7 44 0 45M-23 45L-9 50 0 50"/>
+      <g fill="#aaffef" stroke="none">
+        <circle cx="-28" cy="-9" r="2.1"/><circle cx="-45" cy="-11" r="1.65"/>
+        <circle cx="-29" cy="-28" r="1.35"/><circle cx="-16" cy="27" r="1.5"/>
+        <circle cx="-23" cy="45" r="1.6"/><circle cx="-42" cy="10" r="1.35"/>
+        <circle cx="-18" cy="-50" r="1.35"/><circle cx="-43" cy="50" r="1.2"/>
+      </g>"""
+    face = f'<g id="face">{half}<g transform="scale(-1 1)">{half}</g></g>'
     if video:
-        art = "".join(
-            f'<path d="M{x} {120-h}v{2*h}" stroke="#56e3cf" opacity=".75"/>'
-            for x,h in zip(range(60,262,5),[6,11,18,9,12,25,37,18,33,22,9,4,15,30,54,68,39,23,13,6,10,21,17,8,11,27,48,31,20,15,9,4,11,21,29,14,5,10,15,7,4])
-        )
+        backdrop = """
+          <g stroke="#447283" opacity=".8">
+            <path d="M-231-76H231M-231 76H231M-93-64V64M93-64V64"/>
+            <path d="M-230-66H230M-230 66H230" stroke-width="6" stroke-dasharray="8 10"/>
+          </g>
+          <g opacity=".36">
+            <use href="#face" transform="translate(-169 0) scale(.65)"/>
+            <use href="#face" transform="translate(169 0) scale(.65)"/>
+          </g>"""
+        transform = "scale(.69)"
+        box = "M-81-34V-55H-60M60-55H81V-34M-81 34V55H-60M60 55H81V34"
+    else:
+        backdrop = """
+          <g stroke="#509ca7" opacity=".48">
+            <path stroke-dasharray="2 6" d="M-204-40H204M-204 40H204M-120-95V95M120-95V95"/>
+            <path d="M-125-40H-115M-120-45V-35M115 40H125M120 35V45
+              M-165 40H-155M-160 35V45M155-40H165M160-45V-35"/>
+            <path stroke-width="6" stroke-dasharray="1 7" d="M-98-68V68M98-68V68"/>
+          </g>"""
+        transform = "scale(1)"
+        box = "M-79-60V-81H-58M58-81H79V-60M-79 60V81H-58M58 81H79V60"
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="-225 -97 450 194"
+        fill="none" stroke-width=".85" stroke-linejoin="round">
+      <defs>{face}
+        <linearGradient id="beam">
+          <stop stop-color="#55f4df" stop-opacity="0"/><stop offset=".5" stop-color="#92fff4"/>
+          <stop offset="1" stop-color="#55f4df" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      {backdrop}<use href="#face" transform="{transform}"/>
+      <path stroke="#68efdc" stroke-width="2" d="{box}"/>
+      <path stroke="url(#beam)" stroke-width="9" opacity=".1" d="M-168 8H168"/>
+      <path stroke="url(#beam)" stroke-width="1.4" d="M-182 8H182"/>
+    </svg>"""
+    return base64.b64encode(svg.encode()).decode("ascii")
+
+
+def guide(video=False, ensemble=True):
+    if video:
         steps = [
-            ("Sample the clip", "Choose 4–12 evenly spaced frames. Only the highest-confidence face per frame is scored."),
-            ("Check the peaks", "A Fake Score of 75% or more triggers an alert, even with a low average."),
-            ("Audit the frames", "Inspect the three highest scores and download the timeline as CSV."),
+            (
+                "Sample the clip",
+                "Use 4–12 evenly spaced frames. Only the highest-confidence face in each frame is scored.",
+            ),
+            ("Check for peaks", "A Fake Score of 75% or more triggers a peak alert."),
+            ("Review the timeline", "Inspect the top three crops and export all samples as CSV."),
         ]
     else:
-        art = """
-        <g stroke="#63d9d0" stroke-width="1" fill="none" opacity=".8">
-        <path d="M160 26L126 34 101 61 96 102 104 145 118 176 143 201 160 207
-        177 201 202 176 216 145 224 102 219 61 194 34Z"/>
-        <path id="fx-half" d="M160 26L137 58 101 61 122 82 96 102 115 118 104 145 133 148 118 176 140 169 143 201 160 185
-        M126 34L137 58 122 82 149 95 137 58 160 64 M96 102L122 82 115 118 149 95 133 148 115 118
-        M133 148L144 138 149 95 160 64 M133 148L140 169 160 163 144 138 160 144
-        M140 169L160 173 160 185 M111 103L129 98 144 105 126 110Z"/>
-        <path transform="translate(320 0) scale(-1 1)" d="M160 26L137 58 101 61 122 82 96 102 115 118 104 145 133 148 118 176 140 169 143 201 160 185
-        M126 34L137 58 122 82 149 95 137 58 160 64 M96 102L122 82 115 118 149 95 133 148 115 118
-        M133 148L144 138 149 95 160 64 M133 148L140 169 160 163 144 138 160 144
-        M140 169L160 173 160 185 M111 103L129 98 144 105 126 110Z"/>
-        <path d="M160 26V207M149 95H171M144 138H176" opacity=".5"/></g>
-        <path d="M48 113H272" stroke="#7affec"/><path d="M48 109H272" stroke="#56e3cf" stroke-width="8" opacity=".1"/>
-        """
         steps = [
-            ("Locate the primary face", "BlazeFace marks the highest-confidence face in your photo."),
-            ("Compare two crops", "Tamarillo uses a 40% margin. SigLIP2 and corrected ViT-v2 use 10%.")
-            if ensemble else ("Inspect the crop", "Review the face region used by the selected classifier."),
-            ("Review the evidence", "Compare specialist scores and check for disagreement before drawing conclusions.")
-            if ensemble else ("Read the score", "Single-model scores are uncalibrated. Scores between 35% and 65% are uncertain."),
+            ("Locate the face", "BlazeFace marks the highest-confidence face."),
+            ("Compare two crops", "Padding is 0.40 for Tamarillo and 0.10 for SigLIP2 and ViT-v2.")
+            if ensemble
+            else ("Inspect the crop", "See exactly which region the selected model receives."),
+            ("Review the scores", "Check where the three specialists disagree.")
+            if ensemble
+            else (
+                "Read the Fake Score",
+                "This score is uncalibrated. Scores between 35% and 65% are uncertain.",
+            ),
         ]
     rows = "".join(
-        f'<div class="step"><em>{n:02}</em><div><strong>{title}</strong><small>{note}</small></div></div>'
-        for n,(title,note) in enumerate(steps,1)
+        f'<div class="step"><span class="index">{i:02}</span>'
+        f"<div><b>{title}</b><small>{detail}</small></div></div>"
+        for i, (title, detail) in enumerate(steps, 1)
     )
-    svg = f"""<svg viewBox="0 0 320 240" xmlns="http://www.w3.org/2000/svg">
-    <path d="M75 50V25H100M220 25H245V50M75 185V210H100M220 210H245V185" fill="none" stroke="#6ef5dd" stroke-width="2"/>
-    {art}</svg>"""
-    encoded = base64.b64encode(svg.encode()).decode("ascii")
     st.html(f"""
-    <div class="fx"><div class="guide"><div class="art" aria-hidden="true">
-    <img alt="" src="data:image/svg+xml;base64,{encoded}"></div><div class="steps"><div class="k">How screening works</div>{rows}</div></div></div>""")
+      <div class="tf guide">
+        <div class="art"><img alt="" src="data:image/svg+xml;base64,{_scan_art(video)}"></div>
+        <div class="steps">
+          <div class="kicker" role="heading" aria-level="2">How screening works</div>
+          {rows}
+        </div>
+      </div>""")
 
 
-def assessment(verdict, tone, metrics, score=None, low=.35, high=.65):
-    cells = "".join(f"<div><small>{escape(label)}</small><b>{escape(value)}</b></div>"
-                    for label,value in metrics)
-    scale = ""
+def assessment(verdict, tone, metrics, score=None, low=0.35, high=0.65):
+    """The meter is only used for images. Video has separate mean and peak scores."""
+    symbol = {"good": "check_circle", "review": "policy", "bad": "warning"}[tone]
+    cells = "".join(
+        f"<div><small>{escape(label)}</small><b>{escape(value)}</b></div>" for label, value in metrics
+    )
+    meter = ""
     if score is not None:
-        scale = f"""
-        <div class="scale" style="background:linear-gradient(to right,var(--mint) {low:.4%},
-        var(--gold) {low:.4%} {high:.4%},var(--pink) {high:.4%})"><i style="left:{score:.4%}"></i></div>
-        <div class="row"><small>Real ≤ {low:.2%}</small><small>Uncertain</small><small>Fake ≥ {high:.2%}</small></div>"""
-    st.html(f"""<div class="fx"><div class="decision {tone}">{escape(verdict)}</div>
-    <div class="numbers">{cells}</div>{scale}</div>""")
+        meter = f"""
+          <div class="meter" aria-hidden="true">
+            <span style="width:{low:.4%}"></span>
+            <span style="width:{high - low:.4%}"></span>
+            <span style="width:{1 - high:.4%}"></span><i style="left:{score:.4%}"></i>
+          </div>
+          <div class="split"><small>Real ≤ {low:.2%}</small><small>Uncertain</small>
+            <small>Fake ≥ {high:.2%}</small></div>"""
+    layout = "video" if score is None else ""
+    st.html(f"""
+      <div class="tf">
+        <div class="verdict flex {tone}">{icon(symbol)}<span>{escape(verdict)}</span></div>
+        <div class="metrics {layout}">{cells}</div>{meter}
+      </div>""")
 
 
 def _render_specialist_bars(per_model):
     rows = []
     for key in PRODUCTION_MODELS:
         score = float(per_model[key]["fake_prob"])
-        tone, tag = ("bad","Fake") if score >= .65 else ("good","Real") if score <= .35 else ("review","Uncertain")
+        if score >= 0.65:
+            tone, tag = "bad", "Fake"
+        elif score <= 0.35:
+            tone, tag = "good", "Real"
+        else:
+            tone, tag = "review", "Uncertain"
         rows.append(f"""
-        <div class="special {tone}"><div class="row">
-        <strong>{escape(MODEL_REGISTRY[key]["name"])}</strong>
-        <b style="color:var(--tone)">{score:.1%} · {tag}</b></div>
-        <small>{RECOMMENDED_PADDING[key]:.2f} padding · {ENSEMBLE_WEIGHTS[key]:.0%} weight</small>
-        <div class="track"><div style="width:{score:.3%}"></div></div></div>""")
-    st.html('<div class="fx"><div class="k">Specialist breakdown · Fake Score</div>' + "".join(rows) + "</div>")
+          <div class="special {tone}">
+            <div class="split"><b>{escape(MODEL_REGISTRY[key]["name"])}</b>
+              <span class="score">{score:.1%} · {tag}</span></div>
+            <small>{RECOMMENDED_PADDING[key]:.2f} padding · {ENSEMBLE_WEIGHTS[key]:.0%} weight</small>
+            <div class="track" aria-hidden="true"><div style="width:{score:.3%}"></div></div>
+          </div>""")
+    st.html(f"""
+      <div class="tf"><div class="models">
+        <div class="kicker">Specialist breakdown · Fake Score</div>{"".join(rows)}
+      </div></div>""")
 
 
 def render_ensemble_summary(result):
@@ -167,22 +266,63 @@ def render_ensemble_summary(result):
     low, high = THRESHOLDS["low_thresh"], THRESHOLDS["high_thresh"]
     scores = [row["fake_prob"] for row in result["per_model"].values()]
     tone = "bad" if p >= high else "good" if p <= low else "review"
-    assessment(result["verdict"], tone, [
-        ("Calibrated Fake", f"{p:.1%}"), ("Calibrated Real", f"{1-p:.1%}"),
-        ("Specialist spread", f"{100*(max(scores)-min(scores)):.1f} pp"),
-    ], p, low, high)
+    assessment(
+        result["verdict"],
+        tone,
+        [
+            ("Calibrated Fake", f"{p:.1%}"),
+            ("Calibrated Real", f"{1 - p:.1%}"),
+            ("Specialist spread", f"{100 * (max(scores) - min(scores)):.1f} pp"),
+        ],
+        p,
+        low,
+        high,
+    )
     if result["disagreement_warning"]:
+        # Read the existing specialist output. No second prediction or widget rerun.
         guard = result["per_model"]["tamarillo-small"]["fake_prob"]
         st.html(f"""
-        <div class="fx"><div class="alert"><div class="row"><b>Strong disagreement</b>
-        <b>Tamarillo-only Fake Score · {guard:.1%}</b></div>
-        <small>Tamarillo favors Real while SigLIP2 favors Fake. Compression or a shift in image
-        source may contribute. Review manually.</small>
-        <small>This uncalibrated score comes from the same run, with no extra inference.
-        Tamarillo has limited sensitivity to traditional face-swaps.</small></div></div>""")
+          <div class="tf"><div class="alert" role="status">
+            <div class="flex">{icon("warning")}<b>Strong disagreement</b></div>
+            <small>Tamarillo favors Real while SigLIP2 favors Fake. Compression or a change
+              in image source may contribute. Review the image manually.</small>
+            <div class="guard split">Tamarillo-only Fake Score <b>{guard:.1%}</b></div>
+            <small>Uncalibrated score from this run. No extra inference.
+              Tamarillo has limited sensitivity to traditional face-swaps.</small>
+          </div></div>""")
     _render_specialist_bars(result["per_model"])
-    st.caption("Spread is the highest minus lowest Fake Score in percentage points. "
-               "Specialist labels use 35% and 65%. The ensemble combines weighted logits.")
+    st.caption(
+        "Spread is the highest minus the lowest Fake Score, in percentage points (pp). "
+        "Specialist labels use 35% and 65%. The ensemble combines weighted logits."
+    )
+
+
+def source_panels(upload_key, *, video=False, ensemble=True):
+    """Keep the same widget keys as the intake shrinks after file selection."""
+    key = "clip" if video else "intake"
+    kind = "video" if video else "image"
+    if st.session_state.get(upload_key) is None:
+        with st.container(key=f"{kind}-start"):
+            left, right = st.columns([1.03, 1], gap="small")
+            with right:
+                guide(video=video, ensemble=ensemble)
+            panel = left.container(key=key)
+            return panel, panel
+
+    panel = st.container(key=key)
+    with panel.container(key=f"{kind}-controls"):
+        upload_col, action_col = st.columns([2.3, 1], gap="medium", vertical_alignment="center")
+    return upload_col, action_col
+
+
+def ready_panel(title: str, action: str, detail: str) -> None:
+    heading("play_circle", title)
+    st.html(f"""
+      <div class="tf">
+        <div>Select <b>{escape(action)}</b> to {escape(detail)}</div>
+        <small class="hint">The first run may take longer while model weights load
+          sequentially on the CPU.</small>
+      </div>""")
 
 
 def _ensemble(image, extractor, confidence, on_stage):
@@ -194,7 +334,7 @@ def _ensemble(image, extractor, confidence, on_stage):
     result = run_calibrated_ensemble(image, extractor, confidence, **kwargs)
     if "selected_face" not in result or "num_faces_detected" not in result:
         # Older detectors select the highest-confidence tight crop.
-        faces = extract_image_faces(image, extractor, .10, confidence)
+        faces = extract_image_faces(image, extractor, 0.10, confidence)
         if not faces:
             raise NoFaceError("No qualifying face")
         result.setdefault("selected_face", faces[0])
@@ -222,34 +362,39 @@ def render_image_tab(
     model_key: str,
     crop_padding: float,
 ) -> None:
-    """Framed forensic Tab 1 with bounded inputs, stage progress, and visual evidence."""
-    with st.container(key="intake"):
-        st.html('<div class="fx k">Image source</div>')
-        up_col, act_col = st.columns([3, 1.3], gap="medium", vertical_alignment="center")
-        with up_col:
-            upload = st.file_uploader(
-                "Upload a portrait or photo for face-level analysis",
-                type=["jpg", "jpeg", "png", "webp"],
-                key="week3b_image_upload", max_upload_size=8, label_visibility="collapsed",
-            )
-        with act_col:
-            analyze = st.button(
-                "Analyze Image",
-                type="primary",
-                icon=":material/search:",
-                width="stretch",
-                disabled=upload is None,
-                key="week3b_image_analyze",
-            )
-            st.caption("≤ 8 MB · ≤ 12 MP · JPG/PNG/WebP")
+    """Validate bytes and pixel dimensions before decoding, then cache small previews."""
+    upload_col, act_col = source_panels(
+        "week3b_image_upload",
+        ensemble=mode == ENSEMBLE_MODE,
+    )
+    with upload_col:
+        heading("image", "Image source", "≤ 8 MB · ≤ 12 MP")
+        upload = st.file_uploader(
+            "Upload a portrait or photo for face-level analysis",
+            type=["jpg", "jpeg", "png", "webp"],
+            key="week3b_image_upload",
+            max_upload_size=8,
+            label_visibility="collapsed",
+        )
+    with act_col:
+        analyze = st.button(
+            "Analyze image",
+            type="primary",
+            icon=":material/center_focus_strong:",
+            width="stretch",
+            disabled=upload is None,
+            key="week3b_image_analyze",
+        )
+        if upload is None:
+            st.caption("For best results, choose a clear, front-facing photo.")
 
     if upload is None:
         st.session_state.pop(_STATE, None)
-        guide(ensemble=mode == ENSEMBLE_MODE)
         return
 
     data = upload.getvalue()
     if len(data) > _MAX_IMAGE_BYTES:
+        st.session_state.pop(_STATE, None)
         st.error("Image exceeds the 8 MB upload limit. Please upload a smaller file.")
         return
 
@@ -274,8 +419,8 @@ def render_image_tab(
             if source.width * source.height > _MAX_IMAGE_PIXELS:
                 st.error("Image exceeds the 12-megapixel limit. Please resize and retry.")
                 return
-            img_w, img_h = source.size
             image = ImageOps.exif_transpose(source).convert("RGB")
+            img_w, img_h = image.size
     except Exception:
         logging.exception("Failed to decode uploaded image")
         st.error("Unable to read image. Please upload a valid JPG, PNG, or WebP file.")
@@ -286,6 +431,7 @@ def render_image_tab(
         status_box = st.empty()
         try:
             if mode == ENSEMBLE_MODE:
+
                 def on_stage(msg: str) -> None:
                     status_box.info(msg, icon=":material/hourglass_top:")
 
@@ -317,7 +463,10 @@ def render_image_tab(
 
         except NoFaceError:
             status_box.empty()
-            st.warning("No matching face found. Try a clearer, front-facing photo.", icon=":material/face_retouching_off:")
+            st.warning(
+                "No matching face found. Try a clearer, front-facing photo.",
+                icon=":material/face_retouching_off:",
+            )
             return
         except Exception:
             status_box.empty()
@@ -326,23 +475,15 @@ def render_image_tab(
             return
 
     if saved is None:
-        left, right = st.columns([1.2, 2], gap="medium")
-        with left:
-            with st.container(border=True):
-                st.markdown("##### Uploaded Preview")
-                st.image(_small_crop(image, (420, 420)), width="stretch")
-                st.caption(f"{upload.name} · {img_w}×{img_h} px · {len(data) / 1024:.0f} KB")
-        with right:
-            with st.container(border=True):
-                st.markdown("##### Ready to Screen")
-                st.info(
-                    f"Click **Analyze Image** above to run **{mode}** on this photo.",
-                    icon=":material/play_circle:",
-                )
-                st.caption(
-                    "The first run may take longer as checkpoints load "
-                    "sequentially inside the memory-bounded ModelPool."
-                )
+        with st.container(key="image-results"):
+            left, right = st.columns([1, 1.23], gap="small")
+        with left, st.container(key="photo"):
+            heading("image", "Photo preview")
+            st.image(_small_crop(image, (480, 480)), width="stretch")
+            st.html(f"""<div class="tf"><small class="filename">{escape(upload.name)}
+                · {img_w} × {img_h} px · {len(data) / 1024:.0f} KB</small></div>""")
+        with right, st.container(key="ready"):
+            ready_panel("Ready to screen", "Analyze image", f"run {mode} on this photo.")
         return
 
     _render_result(saved["result"], mode, model_key, crop_padding)
@@ -351,44 +492,64 @@ def render_image_tab(
 def _render_result(result, mode, model_key, crop_padding):
     sel = result["selected_face"]
     n_faces = result["num_faces_detected"]
+    with st.container(key="image-results"):
+        evidence_col, verdict_col = st.columns([1, 1.3], gap="small")
 
-    evidence_col, verdict_col = st.columns([1.15, 1.55], gap="medium")
+    with evidence_col, st.container(key="evidence"):
+        heading("center_focus_strong", "Visual evidence")
+        st.html(f"""
+          <div class="tf"><div class="chips">
+            <span class="chip">{n_faces} face{"s" if n_faces != 1 else ""} detected</span>
+            <span class="chip">Face confidence {sel["confidence"]:.1%}</span>
+          </div></div>""")
+        st.image(
+            result["annotated_image"],
+            caption="Primary face selected for analysis",
+            width="stretch",
+        )
+        st.html('<div class="tf kicker">Model input crops</div>')
+        with st.container(key="crops"):
+            if mode == ENSEMBLE_MODE:
+                wide, tight = st.columns(2, gap="small", wrap=False)
+                wide.image(result["wide_crop_040"], caption="Wide · 0.40 · Tamarillo", width="stretch")
+                tight.image(
+                    result["tight_crop_010"], caption="Tight · 0.10 · SigLIP2 & ViT-v2", width="stretch"
+                )
+            else:
+                st.image(result["crop"], caption=f"Face crop · {crop_padding:.2f} padding", width=220)
 
-    with evidence_col:
-        with st.container(key="evidence"):
-            st.markdown("##### :material/center_focus_strong: Visual Evidence")
-            st.markdown(
-                f":green-badge[:material/face: {n_faces} face{'s' if n_faces != 1 else ''} detected] "
-                f":blue-badge[Primary conf {sel['confidence']:.1%}]"
+    with verdict_col, st.container(key="assessment"):
+        if mode == ENSEMBLE_MODE:
+            heading("analytics", "Image assessment", "3-model ensemble")
+            render_ensemble_summary(result)
+        else:
+            heading("analytics", "Image assessment", "Uncalibrated")
+            p = float(result["fake_prob"])
+            st.caption(MODEL_REGISTRY[model_key]["name"])
+            tone = "bad" if p >= 0.65 else "good" if p <= 0.35 else "review"
+            assessment(
+                single_model_verdict(p),
+                tone,
+                [
+                    ("Fake Score", f"{p:.1%}"),
+                    ("Real Score", f"{1 - p:.1%}"),
+                ],
+                p,
             )
-            st.image(result["annotated_image"], caption="Primary analyzed face (bounding box)", width="stretch")
-
-            st.markdown("**Model Input Crops**")
-            if mode == ENSEMBLE_MODE:
-                with st.container(key="crops"):
-                    wide, tight = st.columns(2, gap="small")
-                wide.image(result["wide_crop_040"], caption="Wide · 0.40 (Tamarillo)", width="stretch")
-                tight.image(result["tight_crop_010"], caption="Tight · 0.10 (SigLIP2 & ViT-v2)", width="stretch")
-            else:
-                st.image(result["crop"], caption=f"Face crop · padding {crop_padding:.2f}", width=220)
-
-    with verdict_col:
-        with st.container(key="assessment"):
-            st.markdown("##### :material/analytics: Forensic Assessment")
-            if mode == ENSEMBLE_MODE:
-                render_ensemble_summary(result)
-            else:
-                p = float(result["fake_prob"])
-                verdict = single_model_verdict(p)
-                st.caption(MODEL_REGISTRY[model_key]["name"] + " · Uncalibrated")
-                tone = "bad" if p >= .65 else "good" if p <= .35 else "review"
-                assessment(verdict, tone, [("Fake Score", f"{p:.1%}"), ("Real Score", f"{1-p:.1%}")], p)
-                if model_key == "tamarillo-small":
-                    st.caption("Tamarillo has limited sensitivity to traditional face-swaps. "
-                               "Use this as an alternative check when compression is suspected.")
+            if model_key == "tamarillo-small":
+                st.caption(
+                    "Tamarillo has limited sensitivity to traditional face-swaps. "
+                    "Use this as an alternative check when compression is suspected."
+                )
 
 
 def render_week3b_video(extractor) -> None:
     from .video_ui import render_video_tab
 
-    render_video_tab(extractor, load_detector("tamarillo-small"), 0.40)
+    try:
+        detector = load_detector("tamarillo-small")
+    except Exception:
+        logging.exception("Video detector initialization failed")
+        st.error("Video screening could not start. Please refresh and try again.")
+        return
+    render_video_tab(extractor, detector, 0.40)
