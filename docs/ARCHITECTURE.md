@@ -90,10 +90,19 @@ detection coverage and the peak Fake score with its frame index and timestamp.
 Zero classified frames yield absent summary scores and peak. See the
 [Phase 6 API example, policy, limits and accepted CPU run](phases/PHASE_06.md).
 
+## Implemented in Batch 7.2
+
+The benchmark CLI validates a dataset-relative JSON manifest, initializes
+one pinned YuNet detector and ViT classifier, then runs
+`src.benchmark_evaluation.evaluate` with the Phase 6 backend. The runner
+accepts an injected processor for controlled tests. It applies a fixed
+threshold to the aggregate Fake score and retains every sample outcome,
+including no-face results and recoverable failures. The JSON report includes
+manifest provenance, per-video results, timing and metrics with explicit
+denominators. See the [Phase 7 evaluator contract](phases/PHASE_07.md).
+
 ## Planned application work
 
 Video Streamlit integration remains deferred to the dashboard milestone.
-Benchmark evaluation can call the same Python pipeline and will address
-accuracy and threshold selection.
 
 Keep the components in one local application. A service split would add overhead without a demonstrated need.
