@@ -61,3 +61,12 @@ AI-generated faces and deepfake videos are everywhere today. In this project, yo
 - [ ]  End-to-end face-extraction + Real/Fake classification pipeline (image + short video)
 - [ ]  Deployed Streamlit / HuggingFace Spaces web app
 - [ ]  GitHub repo with accuracy notes + 2-minute demo video
+
+
+### Installation Process 
+
+python -m venv venv
+
+python -m pip install -r requirements.txt
+
+python -m streamlit run app.py
