@@ -107,13 +107,13 @@ Annotated frames (green box = detected face) and cropped faces:
 ### Model used
 - **Face detector:** MediaPipe BlazeFace (short range), reused from Week 1.
 - **Classifier:** [`dima806/deepfake_vs_real_image_detection`](https://huggingface.co/dima806/deepfake_vs_real_image_detection), a Vision Transformer (ViT-base) with two labels, `Real` and `Fake`. The model's processor resizes each crop to 224x224, and softmax turns its logits into probabilities.
-- **Mentor approval:** Pending. The model looked unreliable on my photos (see Observations), so I asked the mentors whether to keep it or switch. The model is set in one place (`CLASSIFIER_ID` in `week2/pipeline.py`).
+- The model looked unreliable on my photos (see Observations). The model is set in one place (`CLASSIFIER_ID` in `week2/pipeline.py`).
 
 ### Why I chose this model
 - It solves the same Real vs Fake problem the assignment asks for, and its model card describes it as a face-image classifier, which matches our face crops.
 - It loads in a few lines with Hugging Face `transformers`, has an open license (Apache-2.0), and its model card openly warns that the training data is about 3 years old.
 - I did not choose it for accuracy. The card reports about 99.3% on the author's own data, which I have not verified and which my tests did not match.
-- I also tried `prithivMLmods/Deep-Fake-Detector-v2-Model` on 2 images. It was wrong or borderline on both, so I kept the first model for now.
+- I also tried `prithivMLmods/Deep-Fake-Detector-v2-Model` on 2 images. It was wrong or borderline on both, so I kept the first model.
 
 ### Pipeline
 Image → MediaPipe face detection → face crop (20% margin) → ViT classifier → Real/Fake probabilities
