@@ -1,0 +1,59 @@
+{
+    "resnet18": {
+        "accuracy": 0.8475,
+        "precision": 0.7972626176218991,
+        "recall": 0.932,
+        "f1": 0.8593822037805441,
+        "auc": 0.949224,
+        "specificity": 0.763,
+        "false_positive_rate": 0.237,
+        "confusion_matrix": [
+            [
+                763,
+                237
+            ],
+            [
+                68,
+                932
+            ]
+        ]
+    },
+    "efficientnet_b0": {
+        "accuracy": 0.8345,
+        "precision": 0.7921397379912664,
+        "recall": 0.907,
+        "f1": 0.8456876456876457,
+        "auc": 0.9247704999999999,
+        "specificity": 0.762,
+        "false_positive_rate": 0.238,
+        "confusion_matrix": [
+            [
+                762,
+                238
+            ],
+            [
+                93,
+                907
+            ]
+        ]
+    },
+    "vit_baseline": {
+        "accuracy": 0.987,
+        "precision": 0.9783889980353635,
+        "recall": 0.996,
+        "f1": 0.9871159563924677,
+        "auc": 0.9995040000000001,
+        "specificity": 0.978,
+        "false_positive_rate": 0.022,
+        "confusion_matrix": [
+            [
+                978,
+                22
+            ],
+            [
+                4,
+                996
+            ]
+        ]
+    }
+}

@@ -37,3 +37,8 @@ outputs/
 # Operating system
 .DS_Store
 Thumbs.db
+# Week 3 datasets and trained weights
+week3/data/
+week3/checkpoints/
+week3/models/
+.ipynb_checkpoints/
