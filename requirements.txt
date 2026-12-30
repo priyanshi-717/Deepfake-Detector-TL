@@ -5,10 +5,16 @@ pillow>=10.0.0
 mediapipe>=0.10.0
 matplotlib>=3.8.0
 
-# Deep learning tensor basics
+# Deep learning & Hugging Face pre-trained inference
 torch>=2.2.0
 torchvision>=0.17.0
+transformers>=4.45.0
+huggingface_hub>=0.25.0
+safetensors>=0.4.5
 
-# Jupyter notebooks
+# Interactive web app
+streamlit>=1.38.0
+
+# Notebooks (Week 1 exploration)
 jupyter>=1.0.0
 ipykernel>=6.29.0

@@ -1,11 +1,8 @@
-# Deepfake Detector — Week 1: Foundations & Face Extraction
+# Deepfake Detector (Weeks 1 & 2)
 
-This repository implements the **Week 1 foundation** of the Deepfake Detection project: processing images and videos, converting images to PyTorch tensors, detecting faces with bounding boxes, and saving cropped face images for downstream classification.
+A modular computer vision and transfer-learning project that extracts faces from images/videos and detects potentially AI-manipulated faces using a pre-trained Vision Transformer (`prithivMLmods/Deep-Fake-Detector-v2-Model`) served through an interactive **Streamlit** web application.
 
-> **Week 1 Milestone:**
-> `Input Video → Frame Extraction → Face Detection → Face Cropping → Saved Face Images`
->
-> *(No deep learning classifier is trained or integrated in Week 1—pre-trained model inference and the web app will follow in Week 2 / PR 2.)*
+> **Evaluation & Ethics Disclaimer:** This repository is an educational MVP built for Weeks 1 and 2 of the Deepfake Detection project. Predictions represent softmax probabilities from a pre-trained model on its fine-tuning distribution—they are **not** forensic proof, and no claim of high real-world accuracy is made from a handful of sample tests.
 
 ---
 
@@ -13,138 +10,201 @@ This repository implements the **Week 1 foundation** of the Deepfake Detection p
 
 ```text
 Deepfake-Detector-TL/
-├── requirements.txt              # Week 1 Python dependencies
-├── Contributing.md               # Fork, branch & Pull Request rules
+├── app.py                        # Week 2: Interactive Streamlit web app
+├── requirements.txt              # Project dependencies
+├── Contributing.md               # Fork/branch/PR guidelines
 ├── notebooks/
-│   ├── 01_image_basics.ipynb     # OpenCV loading, BGR→RGB, crop, resize, tensor conversion
-│   ├── 02_video_frames.ipynb     # Extracted video frame inspection & grid display
-│   └── 03_face_pipeline.ipynb    # Saved face/fallback crop verification & batch tensor creation
+│   ├── 01_image_basics.ipynb     # Image loading, BGR→RGB, resize, crop, tensor conversion
+│   ├── 02_video_frames.ipynb     # Video frame extraction & inspection
+│   └── 03_face_pipeline.ipynb    # Face crop verification & tensor pipeline
 ├── src/
 │   ├── __init__.py
-│   ├── extract_frames.py         # OpenCV video frame extraction (frame or second interval)
+│   ├── extract_frames.py         # OpenCV frame extraction (per-frame or per-second interval)
 │   ├── detect_faces.py           # MediaPipe Tasks FaceDetector + Haar fallback + bbox drawing
-│   ├── dataset.py                # Reusable PyTorch Dataset classes (prepared for future weeks)
-│   └── train.py                  # Baseline transfer-learning training skeleton (dry-run ready)
-├── screenshots/
-│   ├── 00_week1_video_frames.png # Sample extracted frames from data/sample.mp4
-│   └── 01_week1_face_extraction.png # Input → MediaPipe bounding box → cropped face
-├── data/                         # Local sample image/video (git-ignored)
-├── outputs/                      # Extracted frames, face crops, annotated frames (git-ignored)
+│   ├── detector.py               # Hugging Face ViT deepfake classifier wrapper
+│   ├── pipeline.py               # End-to-end image detection pipeline (single/multi/no-face)
+│   ├── dataset.py                # PyTorch Dataset classes for future fine-tuning
+│   └── train.py                  # Baseline transfer-learning training script (dry-run ready)
+├── screenshots/                  # Verified demo outputs for Weeks 1 & 2
+├── data/                         # Local sample inputs (git-ignored)
+├── outputs/                      # Extracted frames, crops, annotated outputs (git-ignored)
 └── models/                       # Cached MediaPipe .tflite model (git-ignored)
 ```
 
 ---
 
-## Key Concepts Learned (Week 1)
+## Fundamentals Covered (Weeks 1 & 2)
 
-1. **Digital Images as Pixels & Tensors**
-   - OpenCV reads images as NumPy arrays of shape **`(H, W, C)`** with dtype `uint8` (`0–255`) in **BGR** channel order.
-   - Matplotlib, MediaPipe, and PyTorch models expect **RGB** order, so we convert with `cv2.cvtColor(img, cv2.COLOR_BGR2RGB)`.
-   - Before feeding an image into PyTorch, we resize (e.g. `224×224`), scale pixel values to `[0.0, 1.0]`, normalize (ImageNet mean/std), rearrange axes from `(H, W, C)` → **`(C, H, W)`**, and add a batch dimension → **`(B, C, H, W)`**.
-2. **Basic Image Operations**
-   - **Resizing** standardizes varying input resolutions to fixed model input dimensions (`224×224`).
-   - **Cropping** focuses on the region of interest (especially the face) and removes distracting background pixels.
-   - **Color conversion** aligns BGR (OpenCV) with RGB (display & deep learning libraries).
-3. **CNNs for Image Classification**
-   - Convolutional Neural Networks slide learned filters across local patches of an image to build hierarchical features: edges → textures → facial parts → class prediction.
-4. **Vision Transformers (ViTs) — Conceptual Level**
-   - Instead of convolutions, ViTs split an image into fixed-size patches (e.g. `16×16` pixels), flatten and project them into tokens with positional embeddings, and apply **self-attention** to model relationships across the entire image globally.
-5. **Pre-trained Models & Why We Use Them**
-   - Training deep vision models from scratch demands huge labeled datasets and GPU compute. Pre-trained models already encode rich visual features from large datasets, allowing us to apply transfer learning or inference efficiently in later weeks.
+- **Images as Pixels & Tensors:** OpenCV loads images as `(H, W, C)` NumPy arrays in **BGR** channel order (`uint8`, `0–255`). Before passing them to Matplotlib, MediaPipe, PIL, or PyTorch/ViT models, they are converted to **RGB**, resized (e.g., `224×224`), scaled/normalized, and rearranged to `(C, H, W)` float tensors (with a batch dimension `(B, C, H, W)` during inference).
+- **CNNs vs. Vision Transformers (ViTs):**
+  - *CNNs* (e.g., ResNet, EfficientNet) slide learned convolutional filters over local pixel neighborhoods, progressively capturing edges → textures → higher-level facial features.
+  - *ViTs* split an image into fixed-size patches (here `16×16` pixels), embed each patch as a token, add positional embeddings, and apply **self-attention** across all patches globally to spot subtle inconsistencies across the whole face.
+- **Pre-trained Models & Transfer Learning:** Training a deep classifier from scratch requires massive labeled datasets and GPU compute. Pre-trained models already know rich visual representations (edges, lighting, skin texture, geometry). Transfer learning adapts those weights to deepfake detection, saving time and improving generalization on limited data.
+- **Logits, Softmax & Confidence Scores:** A classifier outputs unnormalized scores called **logits** (one per class). Applying `softmax` turns logits into probabilities that sum to `1.0` (`100%`). Here we always inspect `model.config.id2label` dynamically rather than hardcoding class indices.
 
 ---
 
-## Libraries Used
+## Pipelines
 
-- **OpenCV (`opencv-python`)** — Image/video loading, BGR↔RGB conversion, resizing, frame extraction, bounding-box drawing, and optional Haar Cascade fallback.
-- **MediaPipe (`mediapipe`)** — Primary face detector using the MediaPipe Tasks `FaceDetector` (`blaze_face_short_range.tflite`).
-- **PyTorch & Torchvision (`torch`, `torchvision`)** — Tensor conversion, normalization, batching, and reusable `Dataset` utilities.
-- **NumPy (`numpy`)** — Array representation and manipulation.
-- **Matplotlib (`matplotlib`)** — Displaying RGB images, video frame grids, and crop previews.
-- **Jupyter (`jupyter`, `ipykernel`)** — Interactive exploration notebooks.
+### Week 1 — Video → Face Extraction
+```text
+Input Video → Frame Extraction (OpenCV) → Face Detection (MediaPipe / Haar) → Bounding Box & Crop → Saved Face Images
+```
+
+### Week 2 — Image Deepfake Detection MVP
+```text
+Input Image → Face Detection → Face Cropping (with padding) → ViT Preprocessing (224×224 RGB) → Deepfake Classification → Real / AI-Manipulated Confidence Scores
+```
 
 ---
 
-## Setup Instructions
+## Model Selected (Week 2)
 
-1. **Fork and clone your repository:**
-   ```bash
-   git clone <your-fork-url>
-   cd Deepfake-Detector-TL
-   ```
-2. **Create and activate a virtual environment:**
-   ```bash
-   python -m venv .venv
-   # Windows (PowerShell):
-   .\.venv\Scripts\Activate.ps1
-   # macOS / Linux:
-   source .venv/bin/activate
-   ```
-3. **Install dependencies:**
-   ```bash
-   pip install --upgrade pip
-   pip install -r requirements.txt
-   ```
-4. **Add sample media locally (not committed to Git):**
-   - Place a test portrait image at `data/sample.jpg`
-   - Place a test video at `data/sample.mp4`
+| Property | Value |
+| --- | --- |
+| **Hugging Face Model ID** | [`prithivMLmods/Deep-Fake-Detector-v2-Model`](https://huggingface.co/prithivMLmods/Deep-Fake-Detector-v2-Model) |
+| **Architecture** | `ViTForImageClassification` (`vit`, fine-tuned from `google/vit-base-patch16-224-in21k`) |
+| **Parameters** | `85,800,194` (~85.8M) |
+| **Input Preprocessing** | `ViTImageProcessor`: RGB `224 × 224`, `patch_size=16`, mean `(0.5, 0.5, 0.5)`, std `(0.5, 0.5, 0.5)` |
+| **Raw Labels (`id2label`)** | `{0: 'Realism', 1: 'Deepfake'}` (displayed as `Real` / `AI-Manipulated`) |
+| **Framework** | Hugging Face `transformers` + PyTorch |
 
-> **First run note:** When running `src/detect_faces.py` with the default `mediapipe` backend, the lightweight `blaze_face_short_range.tflite` model (~230 KB) is downloaded automatically to `models/` (git-ignored). If offline, pass `--backend haar` to use OpenCV's built-in Haar Cascade.
+> **Why this model & mentor-review note:** It uses a well-documented ViT-base architecture fine-tuned specifically on an expanded real-vs-deepfake image dataset (`prithivMLmods/Deepfake-vs-Real-v2`) and loads cleanly with `AutoImageProcessor` and `AutoModelForImageClassification`. Note that older/static datasets can experience concept drift against newer generative models, and blur/heavy compression can trigger false positives (see observations below). Please confirm model approval with the project mentors before final evaluation.
 
-*(You can also run the notebooks in Google Colab by uploading `data/sample.jpg` and `data/sample.mp4` and installing the packages in `requirements.txt`.)*
+### Face Detector Backend
+- **Primary:** MediaPipe Tasks `FaceDetector` (`blaze_face_short_range.tflite`, auto-downloaded to `models/` on first run, git-ignored).
+- **Fallback:** OpenCV Haar Cascade (`haarcascade_frontalface_default.xml`), selectable via `--backend haar` or the Streamlit sidebar.
+
+---
+
+## Setup & Installation
+
+### 1. Clone and create a virtual environment
+```bash
+git clone <your-fork-url>
+cd Deepfake-Detector-TL
+python -m venv .venv
+```
+
+Activate it:
+- **Windows (PowerShell):** `.\.venv\Scripts\Activate.ps1`
+- **macOS / Linux:** `source .venv/bin/activate`
+
+### 2. Install dependencies
+```bash
+pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+> **First run note:** The MediaPipe BlazeFace model (~230 KB) and the Hugging Face ViT weights (~340 MB) are downloaded automatically and cached locally (`models/` and `~/.cache/huggingface/`). No API key or HF token is required for public inference.
+
+### 3. Google Colab Usage
+Week 1 notebooks (`notebooks/01_image_basics.ipynb`, `02_video_frames.ipynb`, `03_face_pipeline.ipynb`) can be opened in Colab after uploading a sample image/video to `data/` and installing the packages in `requirements.txt`.
 
 ---
 
 ## How to Run
 
-### 1. Explore Image Basics (Notebook)
-Open and run [`notebooks/01_image_basics.ipynb`](notebooks/01_image_basics.ipynb) to inspect pixel shape/dtype, BGR→RGB conversion, center cropping, resizing to `224×224`, and conversion to a normalized `(1, 3, 224, 224)` PyTorch tensor.
-
-### 2. Extract Video Frames (`src/extract_frames.py`)
+### Week 1 — Extract Frames from a Video
 ```bash
-# Fixed frame interval (1 frame every 10 frames)
+# Extract 1 frame every 10 frames
 python -m src.extract_frames --video data/sample.mp4 --output-dir outputs/frames --every-n-frames 10
 
-# Or roughly 1 frame every 1 second (computed from video FPS)
+# Or extract roughly 1 frame every 1 second
 python -m src.extract_frames --video data/sample.mp4 --output-dir outputs/frames --every-n-seconds 1.0
 ```
-Inspect the extracted frames with [`notebooks/02_video_frames.ipynb`](notebooks/02_video_frames.ipynb).
 
-### 3. Detect, Annotate & Crop Faces (`src/detect_faces.py`)
+### Week 1 — Detect, Annotate & Crop Faces
 ```bash
-# Primary backend: MediaPipe Tasks FaceDetector (saves crops + bounding-box annotated frames)
+# Default: MediaPipe Tasks FaceDetector
 python -m src.detect_faces --frames-dir outputs/frames --faces-dir outputs/faces --annotated-dir outputs/annotated --backend mediapipe
 
-# Optional: Haar Cascade fallback
-python -m src.detect_faces --backend haar
-
-# Optional: save full frame whenever no face is detected
-python -m src.detect_faces --backend mediapipe --fallback-full-frame
+# Optional OpenCV Haar fallback or full-frame fallback when no face is found
+python -m src.detect_faces --backend haar --fallback-full-frame
 ```
-Verify saved crops and batch tensor loading in [`notebooks/03_face_pipeline.ipynb`](notebooks/03_face_pipeline.ipynb).
+
+### Week 2 — Single-Model Inference CLI
+```bash
+python -m src.detector --image data/sample.jpg
+```
+
+### Week 2 — Full Image Detection Pipeline CLI
+```bash
+python -m src.pipeline --image data/sample.jpg --backend mediapipe --save-annotated screenshots/02_image_pipeline_sample.jpg
+```
+Add `--fallback-full-frame` to classify images even when no face is detected.
+
+### Week 2 — Interactive Streamlit Web App
+```bash
+streamlit run app.py
+```
+Then open the local URL shown in the terminal (usually `http://localhost:8501`). Features include:
+- Image upload (`JPG`, `JPEG`, `PNG`, `WEBP`) with graceful invalid/corrupted file handling
+- Optional preview toggle using `data/sample.jpg`
+- Side-by-side original image and annotated bounding-box result
+- Multi-face support: per-face crops, independent `Real` / `AI-Manipulated` predictions, and confidence bars for **both** classes
+- No-face handling with optional full-frame fallback toggle
+- Expandable technical panel showing raw model labels, probabilities, logits, bounding boxes, and device
+- Sidebar controls for face detector backend, confidence threshold, and crop padding ratio
 
 ---
 
-## Sample Outputs & Observations
+## Test Results & Observations
 
-### Extracted Video Frames (`data/sample.mp4`)
-![Extracted Video Frames](screenshots/00_week1_video_frames.png)
+All tests below were run locally on CPU using `prithivMLmods/Deep-Fake-Detector-v2-Model` and `MediaPipe BlazeFace` (unless noted).
 
-### Face Detection, Bounding Box & Cropping (`data/sample.jpg`)
-![Face Extraction Pipeline](screenshots/01_week1_face_extraction.png)
+| Test Case | Detector | Crop / Mode | Prediction | Real Score | AI-Manipulated Score |
+| --- | --- | --- | --- | --- | --- |
+| `data/sample.jpg` (real portrait) | MediaPipe (`conf=0.93`) | Padded face crop (`213×213`) | **Real** | **77.90%** | 22.10% |
+| `data/sample.jpg` (real portrait) | Haar Cascade | Padded face crop (`225×225`) | **Real** | **62.59%** | 37.41% |
+| `data/sample.jpg` (real portrait) | None | Un-cropped full image | AI-Manipulated *(false positive)* | 27.46% | **72.54%** |
+| Multi-face smoke test (left = original) | MediaPipe (`conf=0.91`) | Face #1 crop | **Real** | **71.20%** | 28.80% |
+| Multi-face smoke test (right = flipped + `9×9` Gaussian blur) | MediaPipe (`conf=0.92`) | Face #2 crop | AI-Manipulated | 38.07% | **61.93%** |
+| `outputs/frames/frame_0033.jpg` (non-face snake video frame) | MediaPipe | `fallback=False` | Skipped cleanly | — | — |
+| `outputs/frames/frame_0033.jpg` (non-face snake video frame) | MediaPipe | `fallback=True` (full frame) | AI-Manipulated *(OOD scene)* | 44.80% | **55.20%** |
+| `outputs/faces/frame_0033_face_00.jpg` (Haar false-positive crop) | Haar Cascade | False-positive crop | AI-Manipulated | 29.37% | **70.63%** |
 
-### Observations (MediaPipe vs. Haar Cascade)
-- On **`data/sample.jpg`** (clear frontal portrait), MediaPipe detected the face cleanly with `confidence = 0.93` and saved a padded `213×213` RGB crop.
-- On **`data/sample.mp4`** (97 extracted frames from a non-face snake enclosure video):
-  - **OpenCV Haar Cascade** produced **5 false-positive detections** (`frame_0033`, `frame_0034`, `frame_0084`, `frame_0085`, `frame_0086`) on reflections/leaves.
-  - **MediaPipe BlazeFace** produced only **1 false-positive detection** (`frame_0058`), making it significantly more reliable as the primary detector.
-- When no face is detected, `src/detect_faces.py` cleanly skips the frame (or saves a full-frame fallback when `--fallback-full-frame` is explicitly enabled).
+*Raw logits for `data/sample.jpg` (MediaPipe face crop):* `{'Realism': 0.7046, 'Deepfake': -0.5550}`.
+
+### Key Takeaways
+1. **Face cropping makes a major difference:** On `data/sample.jpg`, passing the full un-cropped portrait (heavy bokeh + jersey logos) flipped the prediction to *AI-Manipulated (72.54%)*, whereas cropping to the face correctly predicted *Real (77.90%)*.
+2. **MediaPipe vs. Haar Cascade on non-face video:** Across 97 frames extracted from `data/sample.mp4` (a non-face snake enclosure video), Haar Cascade produced **5 false-positive faces**, while MediaPipe BlazeFace produced only **1**.
+3. **Sensitivity to blur/post-processing:** Applying a `9×9` Gaussian blur and horizontal flip to a real face shifted the prediction from *Real (71.20%)* to *AI-Manipulated (61.93%)*—showing that pre-trained detectors can confuse smoothing or compression artifacts with synthetic generation.
+4. **Out-of-distribution scenes:** Full-frame fallback on a non-face scene yielded a near-coin-flip score (`55.20%` fake), reinforcing that this model is primarily suited for **cropped human faces** rather than arbitrary scenes.
 
 ---
 
-## Git & Pull Request Guidelines
+## Sample Screenshots
 
-- Branch naming convention: `feature/ENROLLMENTNUMBER-STUDENTNAME`
-- Push only to **your fork** (never directly to the original repository)
-- Open a PR targeting the original repository's `main` branch (do **not** merge your own PR)
-- Never commit API keys, credentials, `.venv/`, model weights, or private datasets
+### Week 1 — Video Frame Extraction (`data/sample.mp4`)
+![Week 1 Video Frames](screenshots/00_week1_video_frames.png)
+
+### Week 1 — Face Detection, Bounding Box & Cropping
+![Week 1 Face Extraction](screenshots/01_week1_face_extraction.png)
+
+### Week 2 — Single-Face Image Pipeline (`data/sample.jpg`)
+![Single-Face Pipeline](screenshots/02_image_pipeline_sample.jpg)
+
+### Week 2 — Multi-Face Detection & Per-Face Confidence Scores
+![Multi-Face Pipeline Demo](screenshots/03_multiface_pipeline_demo.png)
+
+### Week 2 — No-Face Handling (`fallback=False` vs. `fallback=True`)
+![No-Face Handling](screenshots/04_no_face_handling.png)
+
+---
+
+## Git Workflow & Pull Request Checklist
+
+Follow the project submission instructions:
+1. Fork the original repository and clone your fork.
+2. Create/rename your branch using your enrollment number and name:
+   ```bash
+   git branch -m feature/ENROLLMENTNUMBER-STUDENTNAME
+   ```
+3. Push your branch to **your fork** (do **not** push directly to the original repo and do **not** merge your own PR):
+   ```bash
+   git push -u origin feature/ENROLLMENTNUMBER-STUDENTNAME
+   ```
+4. Open a Pull Request from your fork branch to the original repository's `main` branch.
+5. Share both your **fork repository URL** and **PR URL** for evaluation.
+6. Double-check that no API keys, `.venv/`, model weights, or private datasets are committed.
