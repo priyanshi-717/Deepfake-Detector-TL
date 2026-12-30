@@ -1,0 +1,14 @@
+# Core computer vision & numerical processing
+numpy>=2.0.0
+opencv-python>=4.10.0
+pillow>=10.0.0
+mediapipe>=0.10.0
+matplotlib>=3.8.0
+
+# Deep learning tensor basics
+torch>=2.2.0
+torchvision>=0.17.0
+
+# Jupyter notebooks
+jupyter>=1.0.0
+ipykernel>=6.29.0

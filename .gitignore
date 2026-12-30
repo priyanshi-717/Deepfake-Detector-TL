@@ -8,5 +8,11 @@ outputs/frames/*
 !outputs/frames/.gitkeep
 outputs/faces/*
 !outputs/faces/.gitkeep
+outputs/annotated/*
+!outputs/annotated/.gitkeep
+models/*
+!models/.gitkeep
 checkpoints/
 *.pt
+*.tflite
+*.safetensors
