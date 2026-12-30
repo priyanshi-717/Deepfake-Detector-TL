@@ -25,8 +25,8 @@ DEFAULT_MODEL_PATH = Path("models/blaze_face_short_range.tflite")
 class DetectedFace:
     """Represents a single detected face region inside an image."""
 
-    bbox: Tuple[int, int, int, int]  # (x1, y1, x2, y2) with padding applied
-    raw_bbox: Tuple[int, int, int, int]  # (x1, y1, x2, y2) tight box
+    bbox: Tuple[int, int, int, int]
+    raw_bbox: Tuple[int, int, int, int]
     confidence: float
     crop_bgr: np.ndarray
     backend: str
@@ -135,7 +135,6 @@ class FaceDetectorWrapper:
         detected: List[DetectedFace] = []
 
         if self.active_backend == "mediapipe":
-            # MediaPipe expects an RGB uint8 contiguous array.
             image_rgb = np.ascontiguousarray(cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB))
             mp_image = self._mp.Image(image_format=self._mp.ImageFormat.SRGB, data=image_rgb)
             result = self._mp_detector.detect(mp_image)
@@ -185,13 +184,12 @@ class FaceDetectorWrapper:
                     DetectedFace(
                         bbox=padded,
                         raw_bbox=raw,
-                        confidence=1.0,  # Haar cascade does not output calibrated probability
+                        confidence=1.0,
                         crop_bgr=image_bgr[py1:py2, px1:px2].copy(),
                         backend="haar",
                     )
                 )
 
-        # Sort deterministically left-to-right for stable face numbering.
         detected.sort(key=lambda f: (f.bbox[0], f.bbox[1]))
         return detected
 

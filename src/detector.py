@@ -57,13 +57,13 @@ def _is_fake_label(label_name: str) -> bool:
 class PredictionResult:
     """Structured inference output for a single image or face crop."""
 
-    label: str  # "Real" or "AI-Manipulated"
-    raw_label: str  # Original label string from model.config.id2label
-    real_score: float  # Softmax probability for the real class (0..1)
-    fake_score: float  # Softmax probability for the fake class (0..1)
-    confidence: float  # Probability of the predicted class (0..1)
-    probabilities: Dict[str, float]  # Mapping raw_label -> probability
-    logits: Dict[str, float]  # Mapping raw_label -> raw logit
+    label: str
+    raw_label: str
+    real_score: float
+    fake_score: float
+    confidence: float
+    probabilities: Dict[str, float]
+    logits: Dict[str, float]
     model_id: str
 
 
@@ -82,7 +82,6 @@ class DeepfakeDetector:
         self.model.to(self.device)
         self.model.eval()
 
-        # Inspect id2label dynamically rather than hardcoding class indices.
         self.id2label: Dict[int, str] = {
             int(k): str(v) for k, v in self.model.config.id2label.items()
         }

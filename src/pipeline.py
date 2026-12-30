@@ -27,7 +27,6 @@ from src.detect_faces import (
 )
 from src.detector import DEFAULT_MODEL_ID, DeepfakeDetector, PredictionResult
 
-# BGR colors for OpenCV annotation
 COLOR_REAL_BGR = (60, 175, 65)
 COLOR_FAKE_BGR = (45, 55, 225)
 
@@ -119,7 +118,6 @@ class DeepfakeImagePipeline:
             )
             active_backend = face_detector.active_backend
 
-        # Case 1: No face detected
         if not detected_faces:
             if not fallback_to_full_frame:
                 return ImageDetectionResult(
@@ -165,7 +163,6 @@ class DeepfakeImagePipeline:
                 ),
             )
 
-        # Case 2: One or more faces detected
         crops_rgb = [cv2.cvtColor(f.crop_bgr, cv2.COLOR_BGR2RGB) for f in detected_faces]
         predictions = self.detector.predict_batch(crops_rgb)
 
@@ -195,7 +192,6 @@ class DeepfakeImagePipeline:
         )
         annotated_rgb = cv2.cvtColor(annotated_bgr, cv2.COLOR_BGR2RGB)
 
-        # Conservative aggregate rule for multi-face images: report highest fake risk.
         worst_face = max(face_results, key=lambda r: r.prediction.fake_score)
         n = len(face_results)
         msg = (

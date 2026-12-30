@@ -120,7 +120,6 @@ def main() -> None:
         st.info("Upload an image above to run face extraction and deepfake detection.")
         return
 
-    # Load model (cached across reruns)
     try:
         detector = load_detector(DEFAULT_MODEL_ID)
     except Exception as exc:
@@ -142,7 +141,6 @@ def main() -> None:
             min_detection_confidence=min_confidence,
         )
 
-    # Top side-by-side view
     col_orig, col_ann = st.columns(2)
     with col_orig:
         st.subheader("Uploaded Image")
@@ -155,7 +153,6 @@ def main() -> None:
             width="stretch",
         )
 
-    # Status banner & overall prediction
     st.divider()
     if not result.faces:
         st.warning(result.message)
@@ -173,7 +170,6 @@ def main() -> None:
         st.error(f"Prediction: **AI-Manipulated** (confidence: {result.overall_fake_score:.1%})")
     render_score_bars(result.overall_real_score or 0.0, result.overall_fake_score or 0.0)
 
-    # Per-face breakdown (supports multi-face images cleanly)
     st.divider()
     st.subheader(
         "Full-Frame Fallback Analysis"
