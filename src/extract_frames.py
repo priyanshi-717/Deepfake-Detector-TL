@@ -1,15 +1,8 @@
-"""Extract frames from a video file using OpenCV.
-
-Supports sampling either at a fixed frame interval (`--every-n-frames`) or
-at a fixed time interval in seconds (`--every-n-seconds`).
-"""
-
 import argparse
 from pathlib import Path
 from typing import Optional
 
 import cv2
-
 
 def extract_frames(
     video_path: str | Path,
@@ -18,19 +11,6 @@ def extract_frames(
     every_n_seconds: Optional[float] = None,
     max_frames: Optional[int] = None,
 ) -> int:
-    """Extract frames from `video_path` and save them as JPEGs in `output_dir`.
-
-    Args:
-        video_path: Path to the input video file.
-        output_dir: Directory where extracted frames will be saved.
-        every_n_frames: Save one frame every N frames (used when `every_n_seconds` is None).
-        every_n_seconds: If set, compute frame step from video FPS so one frame is
-            saved roughly every N seconds (e.g., 1.0 for 1 frame/sec).
-        max_frames: Optional cap on how many frames to save.
-
-    Returns:
-        Number of frames written to disk.
-    """
     video_file = Path(video_path)
     out_dir = Path(output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -83,7 +63,6 @@ def extract_frames(
 
     return saved_count
 
-
 def main() -> None:
     parser = argparse.ArgumentParser(description="Extract frames from a video using OpenCV.")
     parser.add_argument("--video", type=str, default="data/sample.mp4", help="Input video path.")
@@ -111,7 +90,6 @@ def main() -> None:
         max_frames=args.max_frames,
     )
     print(f"Saved {count} frames to {args.output_dir}")
-
 
 if __name__ == "__main__":
     main()

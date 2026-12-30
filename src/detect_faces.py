@@ -1,10 +1,3 @@
-"""Face detection, bounding-box visualization, and cropping utilities.
-
-Primary backend: MediaPipe Tasks FaceDetector (`blaze_face_short_range.tflite`).
-Fallback backend: OpenCV Haar Cascade (used when explicitly selected or if the
-MediaPipe model file cannot be loaded/downloaded, e.g., offline environments).
-"""
-
 import argparse
 from dataclasses import dataclass
 from pathlib import Path
@@ -20,10 +13,8 @@ MEDIAPIPE_MODEL_URL = (
 )
 DEFAULT_MODEL_PATH = Path("models/blaze_face_short_range.tflite")
 
-
 @dataclass
 class DetectedFace:
-    """Represents a single detected face region inside an image."""
 
     bbox: Tuple[int, int, int, int]
     raw_bbox: Tuple[int, int, int, int]
@@ -31,16 +22,13 @@ class DetectedFace:
     crop_bgr: np.ndarray
     backend: str
 
-
 def ensure_mediapipe_model(model_path: Path = DEFAULT_MODEL_PATH) -> Path:
-    """Download the official MediaPipe BlazeFace model if not already present."""
     if model_path.exists() and model_path.stat().st_size > 0:
         return model_path
 
     model_path.parent.mkdir(parents=True, exist_ok=True)
     urllib.request.urlretrieve(MEDIAPIPE_MODEL_URL, str(model_path))
     return model_path
-
 
 def _clamp_bbox(
     x: int,
@@ -51,7 +39,6 @@ def _clamp_bbox(
     img_h: int,
     padding_ratio: float,
 ) -> Tuple[Tuple[int, int, int, int], Tuple[int, int, int, int]]:
-    """Return (padded_bbox, raw_bbox) clamped cleanly to image bounds."""
     rx1 = max(0, x)
     ry1 = max(0, y)
     rx2 = min(img_w, x + fw)
@@ -66,9 +53,7 @@ def _clamp_bbox(
 
     return (px1, py1, px2, py2), (rx1, ry1, rx2, ry2)
 
-
 class FaceDetectorWrapper:
-    """Unified wrapper around MediaPipe FaceDetector and OpenCV Haar Cascade."""
 
     def __init__(
         self,
@@ -127,7 +112,6 @@ class FaceDetectorWrapper:
         image_bgr: np.ndarray,
         padding_ratio: float = 0.2,
     ) -> List[DetectedFace]:
-        """Detect faces in a BGR image and return cropped regions sorted left-to-right."""
         if image_bgr is None or image_bgr.size == 0:
             raise ValueError("Input image is empty or invalid.")
 
@@ -204,22 +188,15 @@ class FaceDetectorWrapper:
     def __exit__(self, exc_type, exc, tb) -> None:
         self.close()
 
-
 def detect_faces_in_image(
     image_bgr: np.ndarray,
     padding_ratio: float = 0.2,
     min_confidence: float = 0.5,
     backend: str = "mediapipe",
 ) -> Tuple[List[DetectedFace], str]:
-    """Convenience helper that detects faces in a single BGR image.
-
-    Returns:
-        (list_of_detected_faces, active_backend_name)
-    """
     with FaceDetectorWrapper(backend=backend, min_confidence=min_confidence) as detector:
         faces = detector.detect(image_bgr, padding_ratio=padding_ratio)
         return faces, detector.active_backend
-
 
 def draw_face_boxes(
     image_bgr: np.ndarray,
@@ -228,7 +205,6 @@ def draw_face_boxes(
     colors: Optional[Sequence[Tuple[int, int, int]]] = None,
     show_confidence: bool = True,
 ) -> np.ndarray:
-    """Return a copy of `image_bgr` with bounding boxes and labels drawn."""
     canvas = image_bgr.copy()
     thickness = max(2, int(round(min(canvas.shape[:2]) / 250)))
     font_scale = max(0.5, min(canvas.shape[:2]) / 900.0)
@@ -265,7 +241,6 @@ def draw_face_boxes(
 
     return canvas
 
-
 def detect_and_save_faces(
     frames_dir: str | Path = "outputs/frames",
     faces_dir: str | Path = "outputs/faces",
@@ -275,7 +250,6 @@ def detect_and_save_faces(
     backend: str = "mediapipe",
     fallback_to_full_frame: bool = False,
 ) -> dict:
-    """Batch-detect faces in extracted frames and save crops (and optional annotated frames)."""
     in_dir = Path(frames_dir)
     out_dir = Path(faces_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -326,7 +300,6 @@ def detect_and_save_faces(
 
     return stats
 
-
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Detect, annotate, and crop faces from extracted video frames."
@@ -357,7 +330,6 @@ def main() -> None:
         f"faces_saved={stats['faces_saved']} | "
         f"fallbacks_saved={stats['fallbacks_saved']}"
     )
-
 
 if __name__ == "__main__":
     main()

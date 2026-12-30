@@ -1,9 +1,3 @@
-"""Streamlit Web App — Image Deepfake Detection MVP.
-
-Run with:
-    streamlit run app.py
-"""
-
 from pathlib import Path
 
 from PIL import Image, UnidentifiedImageError
@@ -15,18 +9,15 @@ from src.pipeline import DeepfakeImagePipeline
 SUPPORTED_EXTENSIONS = ["jpg", "jpeg", "png", "webp"]
 SAMPLE_IMAGE_PATH = Path("data/sample.jpg")
 
-
 st.set_page_config(
     page_title="Deepfake Image Detector",
     page_icon="🔍",
     layout="wide",
 )
 
-
 @st.cache_resource(show_spinner="Loading pre-trained ViT deepfake detector...")
 def load_detector(model_id: str) -> DeepfakeDetector:
     return DeepfakeDetector(model_id=model_id)
-
 
 def render_score_bars(real_score: float, fake_score: float) -> None:
     col_r, col_f = st.columns(2)
@@ -36,7 +27,6 @@ def render_score_bars(real_score: float, fake_score: float) -> None:
     with col_f:
         st.metric("AI-Manipulated", f"{fake_score:.1%}")
         st.progress(min(max(fake_score, 0.0), 1.0))
-
 
 def main() -> None:
     st.title("🔍 Deepfake Image Detector (MVP)")
@@ -206,7 +196,6 @@ def main() -> None:
                             "device": str(detector.device),
                         }
                     )
-
 
 if __name__ == "__main__":
     main()

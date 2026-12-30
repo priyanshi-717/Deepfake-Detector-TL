@@ -1,16 +1,3 @@
-"""End-to-end image deepfake detection pipeline.
-
-Pipeline stages:
-    Input Image -> Face Detection -> Face Cropping -> Preprocessing
-                -> Deepfake Classification -> Prediction & Confidence Scores
-
-Handles:
-  - Single-face images
-  - Multi-face images (scores every detected face)
-  - No-face images (reports no face detected; optional full-frame fallback)
-  - Invalid / corrupted image inputs
-"""
-
 import argparse
 from dataclasses import dataclass
 from pathlib import Path
@@ -30,10 +17,8 @@ from src.detector import DEFAULT_MODEL_ID, DeepfakeDetector, PredictionResult
 COLOR_REAL_BGR = (60, 175, 65)
 COLOR_FAKE_BGR = (45, 55, 225)
 
-
 @dataclass
 class FaceClassificationResult:
-    """Detection + classification result for a single face (or full-frame fallback)."""
 
     index: int
     bbox: Tuple[int, int, int, int]
@@ -42,10 +27,8 @@ class FaceClassificationResult:
     prediction: PredictionResult
     is_full_frame: bool = False
 
-
 @dataclass
 class ImageDetectionResult:
-    """Full pipeline result returned for an input image."""
 
     input_image_rgb: np.ndarray
     annotated_image_rgb: np.ndarray
@@ -59,9 +42,7 @@ class ImageDetectionResult:
     overall_fake_score: Optional[float]
     message: str
 
-
 def load_image_bgr(image_path: str | Path) -> np.ndarray:
-    """Load an image file safely into a BGR numpy array."""
     path = Path(image_path)
     if not path.exists():
         raise FileNotFoundError(f"Image file not found: {path}")
@@ -70,15 +51,11 @@ def load_image_bgr(image_path: str | Path) -> np.ndarray:
         raise ValueError(f"Could not decode image file: {path}")
     return img
 
-
 def pil_to_bgr(image: Image.Image) -> np.ndarray:
-    """Convert a PIL image to an OpenCV BGR uint8 numpy array."""
     rgb = np.array(image.convert("RGB"), dtype=np.uint8)
     return cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
 
-
 class DeepfakeImagePipeline:
-    """Reusable pipeline combining face detection and ViT deepfake classification."""
 
     def __init__(
         self,
@@ -99,7 +76,6 @@ class DeepfakeImagePipeline:
         fallback_to_full_frame: bool = False,
         min_detection_confidence: Optional[float] = None,
     ) -> ImageDetectionResult:
-        """Run the full pipeline on a BGR image array."""
         if image_bgr is None or not isinstance(image_bgr, np.ndarray) or image_bgr.size == 0:
             raise ValueError("Invalid or empty image provided.")
 
@@ -224,7 +200,6 @@ class DeepfakeImagePipeline:
         fallback_to_full_frame: bool = False,
         min_detection_confidence: Optional[float] = None,
     ) -> ImageDetectionResult:
-        """Load an image from disk and run the full pipeline."""
         return self.analyze_bgr(
             load_image_bgr(image_path),
             padding_ratio=padding_ratio,
@@ -239,14 +214,12 @@ class DeepfakeImagePipeline:
         fallback_to_full_frame: bool = False,
         min_detection_confidence: Optional[float] = None,
     ) -> ImageDetectionResult:
-        """Run the full pipeline on a PIL image."""
         return self.analyze_bgr(
             pil_to_bgr(image),
             padding_ratio=padding_ratio,
             fallback_to_full_frame=fallback_to_full_frame,
             min_detection_confidence=min_detection_confidence,
         )
-
 
 def main() -> None:
     parser = argparse.ArgumentParser(
@@ -290,7 +263,6 @@ def main() -> None:
         annotated_bgr = cv2.cvtColor(result.annotated_image_rgb, cv2.COLOR_RGB2BGR)
         cv2.imwrite(str(out_path), annotated_bgr)
         print(f"Saved annotated output to {out_path}")
-
 
 if __name__ == "__main__":
     main()

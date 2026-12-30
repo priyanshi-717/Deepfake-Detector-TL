@@ -1,14 +1,3 @@
-"""Pre-trained Hugging Face deepfake image classifier wrapper.
-
-Default model: `prithivMLmods/Deep-Fake-Detector-v2-Model`
-  - Architecture: Vision Transformer (`google/vit-base-patch16-224-in21k` fine-tuned)
-  - Input: RGB image resized to 224x224
-  - Output labels: `Realism` vs `Deepfake` (normalized to `Real` / `AI-Manipulated`)
-
-Note: Scores reflect model confidence on the fine-tuned dataset distribution and
-should NOT be treated as a definitive forensic guarantee.
-"""
-
 import argparse
 from dataclasses import dataclass
 from pathlib import Path
@@ -23,14 +12,12 @@ DEFAULT_MODEL_ID = "prithivMLmods/Deep-Fake-Detector-v2-Model"
 
 ImageInput = Union[Image.Image, np.ndarray, str, Path]
 
-
 def get_device() -> torch.device:
     if torch.cuda.is_available():
         return torch.device("cuda")
     if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
         return torch.device("mps")
     return torch.device("cpu")
-
 
 def _to_pil_rgb(image: ImageInput) -> Image.Image:
     if isinstance(image, (str, Path)):
@@ -46,16 +33,13 @@ def _to_pil_rgb(image: ImageInput) -> Image.Image:
         return Image.fromarray(image.astype(np.uint8), mode="RGB")
     raise TypeError(f"Unsupported image type: {type(image)}")
 
-
 def _is_fake_label(label_name: str) -> bool:
     name = label_name.strip().lower()
     fake_keywords = ("fake", "deepfake", "synthetic", "ai", "manipulated", "generated", "spoof")
     return any(k in name for k in fake_keywords)
 
-
 @dataclass
 class PredictionResult:
-    """Structured inference output for a single image or face crop."""
 
     label: str
     raw_label: str
@@ -66,9 +50,7 @@ class PredictionResult:
     logits: Dict[str, float]
     model_id: str
 
-
 class DeepfakeDetector:
-    """Loads and runs a Hugging Face ViT-based deepfake detection model."""
 
     def __init__(
         self,
@@ -127,7 +109,6 @@ class DeepfakeDetector:
 
     @torch.inference_mode()
     def predict(self, image: ImageInput) -> PredictionResult:
-        """Run inference on a single RGB image (PIL, RGB numpy array, or file path)."""
         pil_img = _to_pil_rgb(image)
         inputs = self.processor(images=pil_img, return_tensors="pt")
         inputs = {k: v.to(self.device) for k, v in inputs.items()}
@@ -136,7 +117,6 @@ class DeepfakeDetector:
 
     @torch.inference_mode()
     def predict_batch(self, images: Sequence[ImageInput]) -> List[PredictionResult]:
-        """Run batched inference across multiple RGB images."""
         if not images:
             return []
         pil_images = [_to_pil_rgb(img) for img in images]
@@ -145,7 +125,6 @@ class DeepfakeDetector:
         outputs = self.model(**inputs)
         logits_cpu = outputs.logits.detach().cpu()
         return [self._build_result(logits_cpu[i]) for i in range(logits_cpu.shape[0])]
-
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run pre-trained deepfake detector on an image.")
@@ -162,7 +141,6 @@ def main() -> None:
     print(f"  Real score:           {res.real_score:.2%}")
     print(f"  AI-Manipulated score: {res.fake_score:.2%}")
     print(f"  Raw logits:           { {k: round(v, 4) for k, v in res.logits.items()} }")
-
 
 if __name__ == "__main__":
     main()

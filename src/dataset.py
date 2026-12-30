@@ -9,10 +9,8 @@ IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp")
 
-
 def default_transform() -> Callable[[torch.Tensor], torch.Tensor]:
     return transforms.Normalize(mean=IMAGENET_MEAN, std=IMAGENET_STD)
-
 
 def _collect_images(folder: Path) -> List[Path]:
     files: List[Path] = []
@@ -20,9 +18,7 @@ def _collect_images(folder: Path) -> List[Path]:
         files.extend(folder.rglob(f"*{ext}"))
     return sorted(set(files))
 
-
 class FrameCropDataset(Dataset):
-    """Loads saved face/fallback crops from a single directory with one label."""
 
     def __init__(
         self,
@@ -56,9 +52,7 @@ class FrameCropDataset(Dataset):
         tensor = self.transform(tensor)
         return tensor, self.label
 
-
 class BinaryAIDetectorDataset(Dataset):
-    """Loads real (0) and ai (1) images from <split>/real and <split>/ai."""
 
     def __init__(
         self,
