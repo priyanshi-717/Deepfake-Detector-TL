@@ -1,0 +1,6 @@
+streamlit>=1.69.0
+transformers>=5.24.1
+torch>=2.14.1
+mediapipe>=1.5.0
+numpy>=2.4.6
+pillow>=13.0.0
