@@ -102,84 +102,68 @@ Annotated frames (green box = detected face) and cropped faces:
 - Frames with no detected face are skipped.
 
 ---
-
 ## Week 2: Pre-trained Deepfake Detection and Streamlit App
-
-### What was asked and what I did
-| Requirement | What I did |
-|---|---|
-| Understand pre-trained models, inference, logits, softmax | Loaded a Hugging Face model, printed its labels, logits and softmax probabilities (`week2/week2_inference.ipynb`) |
-| Choose a deepfake model from Hugging Face | Compared 3 candidate models and chose one (see below) |
-| Image → face detection → crop → classification → scores | `week2/pipeline.py` |
-| Handle no face and multiple faces | No face shows a warning; every detected face gets its own prediction |
-| Streamlit app | `week2/app.py` with upload, image display, detected faces, verdict and both scores |
-| Invalid files | The app shows an error message instead of crashing |
 
 ### Model used
 - **Face detector:** MediaPipe BlazeFace (short range), reused from Week 1.
-- **Deepfake classifier:** [`dima806/deepfake_vs_real_image_detection`](https://huggingface.co/dima806/deepfake_vs_real_image_detection) from the Hugging Face Hub.
-- **Architecture:** Vision Transformer (ViT-base), fine-tuned from `google/vit-base-patch16-224-in21k`.
-- **Input:** RGB image resized and normalised to [224x224] by the model's own processor.
-- **Output:** two labels, `Real` and `Fake`. Softmax turns the model's logits into a probability for each.
-- **What it was trained to detect:** whether a face image is real or AI-generated, according to its model card. It was not built specifically for face-swap videos.
-- **Mentor approval:** [approved on DATE / pending / mentors suggested X].
+- **Classifier:** [`dima806/deepfake_vs_real_image_detection`](https://huggingface.co/dima806/deepfake_vs_real_image_detection), a Vision Transformer (ViT-base) with two labels, `Real` and `Fake`. The model's processor resizes each crop to 224x224, and softmax turns its logits into probabilities.
+- **Mentor approval:** Pending. The model looked unreliable on my photos (see Observations), so I asked the mentors whether to keep it or switch. The model is set in one place (`CLASSIFIER_ID` in `week2/pipeline.py`).
 
 ### Why I chose this model
-- It solves the same two-class problem the assignment asks for (Real vs Fake).
-- It is trained on face images, which matches our pipeline because we feed it face crops.
-- It loads with Hugging Face `transformers` in a few lines, so I could focus on understanding inference.
-- It is a Vision Transformer, which connects to what I learned in Week 1.
-- It has an open license (Apache-2.0) and a model card that openly states its limitation: the author warns the training data is about 3 years old, so newer fakes may not be detected well.
-- I did **not** choose it for its accuracy. The card reports about 99.3% accuracy on the author's own evaluation data, but I have not verified this, and it says little about the photos I test.
-- [Optional, delete if you did not do this: I also compared it with `prithivMLmods/Deep-Fake-Detector-v2-Model` on the same test images, see the observations below.]
+- It solves the same Real vs Fake problem the assignment asks for, and its model card describes it as a face-image classifier, which matches our face crops.
+- It loads in a few lines with Hugging Face `transformers`, has an open license (Apache-2.0), and its model card openly warns that the training data is about 3 years old.
+- I did not choose it for accuracy. The card reports about 99.3% on the author's own data, which I have not verified and which my tests did not match.
+- I also tried `prithivMLmods/Deep-Fake-Detector-v2-Model` on 2 images. It was wrong or borderline on both, so I kept the first model for now.
 
 ### Pipeline
-Input image → MediaPipe face detection → face crop (20% margin) → preprocessing (resize and normalise) → ViT classifier → Real/Fake probabilities
+Image → MediaPipe face detection → face crop (20% margin) → ViT classifier → Real/Fake probabilities
 
-1. The uploaded image is rotated correctly using its EXIF data and converted to RGB.
-2. MediaPipe finds every face and returns a box for each.
-3. Each face is cropped with a 20% margin so the forehead and chin are included.
-4. The model's processor resizes and normalises each crop into a tensor of shape [1, 3, 224, 224].
-5. The model outputs logits, and softmax converts them into probabilities for Real and Fake.
-6. The app shows the verdict ("Real" or "AI-Manipulated") and both scores for each face.
+1. The image is rotated using its EXIF data and converted to RGB.
+2. MediaPipe finds every face. It also searches overlapping tiles so small faces in group photos are found, and it ignores weak detections (confidence below 0.75, adjustable in the app sidebar) and faces under 40 px.
+3. Each face is cropped with a 20% margin and classified.
+4. The app shows a verdict ("Real" or "AI-Manipulated") and both scores for each face.
+5. No face shows a warning, several faces each get their own result, and an invalid file shows an error instead of crashing.
 
 ### Files
-- `week2/pipeline.py`: face detection, cropping and classification functions
-- `week2/app.py`: Streamlit web app
-- `week2/week2_inference.ipynb`: notebook where I explored the model step by step
-- `week2/test_images/`, `week2/screenshots/`: test inputs and app screenshots
+- `week2/pipeline.py`: detection, cropping and classification
+- `week2/app.py`: Streamlit app
+- `week2/week2_inference.ipynb`: step-by-step notebook with my experiments
+- `week2/test_images/`, `week2/screenshots/`: test inputs and screenshots
 
 ### Setup and how to run
-**Locally**
 ```bash
 pip install -r requirements.txt
 streamlit run week2/app.py
 ```
-**In Google Colab:** open `week2/week2_inference.ipynb`, run the cells in order, and open the tunnel link printed by the last cell. The first run downloads the model, which takes a minute.
+In Google Colab, open `week2/week2_inference.ipynb`, run the cells in order and open the tunnel link from the last cell. The experiment cells near the end use photos that are not in the repo, so only their saved outputs are shown.
 
 ### Screenshots
 ![Real face](week2/screenshots/real_face.png)
 ![Fake face](week2/screenshots/fake_face.png)
+![Multiple faces](week2/screenshots/multiple_faces.png)
 ![No face detected](week2/screenshots/no_face.png)
 ![Invalid file](week2/screenshots/invalid_file.png)
 
 ### Test examples and observations
-| Image | What it really is | Prediction | Real % / Fake % | Note |
-|---|---|---|---|---|
-| [file] | [real photo] | [Real] | [91 / 9] | [note] |
-| [file] | [AI-generated face] | [Fake] | [..] | [note] |
-| [file] | [no face] | [warning shown] | - | [note] |
+| Image | What it really is | Result | Real % / Fake % |
+|---|---|---|---|
+| `real_face.png` | Real camera photo | Real (correct) | 94.0 / 6.0 |
+| `fake_face.png` | AI-generated face | AI-Manipulated (correct) | 0.1 / 99.9 |
+| `group.jpg` | Group photo of real people | 8 faces found, 7 labelled Fake (wrong) | Fake 63% to 100% |
+| `no_face.png` | Image with no person | "No face detected" warning | - |
+| `invalid_file.png` | Text file renamed to `.png` | Error message, no crash | - |
 
-Observations:
-- [What the model got right and wrong, for example "it labelled X as Fake with Y% confidence".]
-- [How scores changed with lighting, blur, compression or the crop margin.]
-- [If you compared two models: where they agreed and disagreed.]
-
-These are only [N] images, so they say nothing reliable about the model's overall accuracy.
+Observations (small samples, so no accuracy claim):
+- On the group photo all 8 faces were found (crops 183 to 506 px) but 7 were labelled Fake, so the weakness is in the classifier, not in detection.
+- The crop margin changes the result a lot: the same real face scored Fake 98.6% at margin 0.0, 6% at 0.2 and 0.7% at 0.4. I kept 0.2.
+- Margin sweep on 14 real and 7 AI faces: real faces flagged Fake were 13, 13, 8, 5, 4 at margins 0.0, 0.2, 0.4, 0.6, 0.8, and AI faces were 7, 7, 5, 2, 2. No margin separated the two groups well.
+- Shrinking a real face from 317 px to 60 px did not push it towards Fake. JPEG quality 20 raised Fake from 6% to 38%, though it stayed Real.
+- The second model gave Fake 55.3% on the real face and 13.6% on the AI face, so it was wrong or borderline on both. The first model gave 6% and 99.9%.
+- Overall, this model often labels real faces as Fake on my photos. I documented this instead of tuning until the numbers looked good.
 
 ### Limitations
-- The model mostly detects AI-generated faces and may miss other kinds of manipulation such as face swaps.
-- Its training data is a few years old, so newer generators may fool it.
-- A high confidence score is not proof that the prediction is right.
-- Face detection (BlazeFace short range) works best for faces within about 2 m, so small or distant faces may be missed.
+- The classifier often labels real photos as Fake, and its result depends strongly on the crop.
+- It mainly detects AI-generated faces, may miss face swaps, and its training data is a few years old.
+- A high confidence score is not proof of a correct prediction.
+- The face detector can report false faces (hands, objects), so the sidebar slider matters. Large photos take a few seconds.
 - My test set is tiny, so I make no claim about accuracy.
