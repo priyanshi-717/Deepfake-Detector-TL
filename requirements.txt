@@ -4,3 +4,7 @@ torch>=2.14.1
 mediapipe>=1.5.0
 numpy>=2.4.6
 pillow>=13.0.0
+scikit-learn
+pandas
+matplotlib
+datasets
