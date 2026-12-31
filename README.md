@@ -191,6 +191,7 @@ Rows are the true class and columns the predicted class (16 frames per video).
 ![Confusion matrices](week3/results/model_comparison.png)
 ![Fake score per video](week3/results/scores_per_video.png)
 ![Fake score over frames](week3/results/fake_score_over_frames.png)
+![Videos the model got wrong](week3/results/wrong_examples.png)
 
 **Number of frames per video (model 1):**
 
