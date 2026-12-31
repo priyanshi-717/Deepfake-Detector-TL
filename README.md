@@ -167,3 +167,54 @@ Observations (small samples, so no accuracy claim):
 - A high confidence score is not proof of a correct prediction.
 - The face detector can report false faces (hands, objects), so the sidebar slider matters. Large photos take a few seconds.
 - My test set is tiny, so I make no claim about accuracy.
+
+---
+
+## Week 3: Video Analysis and Model Comparison
+
+### What I built
+`week3/video_pipeline.py` extends the Week 2 pipeline to videos: take N sampled frames, run face detection and classification on each frame, and average the Fake probability over the frames to give one verdict per video (Fake if the mean is 0.5 or higher). If no face is detected in a frame, the whole frame is classified instead, because the dataset frames are already tight face crops. The evaluation is in `week3/week3_evaluation.ipynb`.
+
+### Test data
+- **Dataset:** [`terrich1/ff-images-dataset`](https://huggingface.co/datasets/terrich1/ff-images-dataset), a Hugging Face copy of FaceForensics++ stored as 224x224 face frames grouped by `video_id`. License: cc-by-nc-4.0. It is not stored in this repo.
+- **Subset used (from the test split):** 10 real videos (`original`) and 10 fake videos (5 `Deepfakes`, 5 `FaceSwap`), 16 frames each, which is 320 frames. In 16 of those frames no face was detected, so the whole image was classified.
+- **Note:** this dataset contains frames saved as images, not original video files, so each `video_id` is treated as one video.
+
+### Results
+Rows are the true class and columns the predicted class (16 frames per video).
+
+| Model | Real → Real | Real → Fake | Fake → Real | Fake → Fake |
+|---|---|---|---|---|
+| `dima806/deepfake_vs_real_image_detection` (model 1, used in the app) | 0 | 10 | 2 | 8 |
+| `king1oo1/deepfake-model` (model 2) | 3 | 7 | 0 | 10 |
+
+![Confusion matrices](week3/results/model_comparison.png)
+![Fake score per video](week3/results/scores_per_video.png)
+![Fake score over frames](week3/results/fake_score_over_frames.png)
+
+**Number of frames per video (model 1):**
+
+| Frames | Real → Real | Real → Fake | Fake → Real | Fake → Fake |
+|---|---|---|---|---|
+| 4 | 0 | 10 | 1 | 9 |
+| 8 | 0 | 10 | 1 | 9 |
+| 16 | 0 | 10 | 2 | 8 |
+
+### Observations
+- Model 1 labelled all 10 real videos as Fake, at every frame count. It found most fake videos, but only because it says Fake for almost everything.
+- Its mean Fake score was 0.92 for real videos and 0.87 for fake videos. The AUC of these scores is 0.53, about chance, so on my 20 videos the scores do not separate real from fake.
+- Using more frames did not help. Averaging over frames only smooths a score that is already biased towards Fake.
+- Model 2 did better on this set (13 of 20 videos correct, against 8 of 20 for model 1), but it also labelled 7 of 10 real videos as Fake.
+- A likely reason for both is a mismatch between these compressed FaceForensics++ face frames and the images the models were trained on. I did not test this.
+- These results match what I saw in Week 2 on my own photos, where model 1 labelled most real faces as Fake.
+
+### Limitations
+- Only 20 videos from one dataset, so these numbers are rough and I make no claim about the models' real accuracy.
+- Frames come from a Hugging Face copy of FaceForensics++, not the original videos, and the frames are already cropped.
+- I did not tune any threshold on this data, because that would give misleading numbers.
+- The app still uses model 1. Switching to model 2 is a one-line change (`CLASSIFIER_ID` in `week2/pipeline.py`), but I have not made it because neither model is reliable and the mentors have not replied about the model.
+
+### Files
+- `week3/video_pipeline.py`: video-level pipeline
+- `week3/week3_evaluation.ipynb`: the evaluation notebook
+- `week3/results/`: confusion matrices and plots
