@@ -138,4 +138,30 @@ python -m notebook
 ```
 Open `notebooks/01_image_basics.ipynb`, `notebooks/02_video_frames.ipynb`, and `notebooks/03_face_pipeline.ipynb`.
 
+---
+
+## Week 2 Implementation
+
+### What Was Built
+- `notebooks/04_model_inference.ipynb` — Explored candidate Hugging Face deepfake models (`AutoConfig`, architectures, and `id2label` mappings) and prototyped `logits → softmax` inference on full images vs. `+25%` margin cropped faces.
+- `src/models.py` — `DeepfakeClassifier` (wrapping `AutoImageProcessor` and `AutoModelForImageClassification` with dynamic `id2label` resolution) and `EnsembleClassifier`.
+- `src/pipeline.py` — Integrated image pipeline (`Input Image → Face Detection → Face Cropping → Preprocessing → Classification`) with handling for multi-face, no-face, and invalid-image inputs.
+- `app.py` — Interactive Streamlit web app with `@st.cache_resource` model caching, image upload validation, bounding-box preview, overall verdict (`Real` / `Uncertain` / `AI-Manipulated`), confidence progress bar, and per-face scores.
+
+### Model Used
+- **Primary Model:** `dima806/deepfake_vs_real_image_detection` (`ViTForImageClassification`, `id2label = {0: 'Real', 1: 'Fake'}`).
+- `id2label` is resolved dynamically at load time so label indices are never hardcoded (for example, other candidate models such as `prithivMLmods/Deep-Fake-Detector-Model` use `{0: 'Fake', 1: 'Real'}`).
+
+### How to Run the Web App
+```bash
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
+```
+
+### Test Observations
+- **Sample face image (`data/sample/face_sample.jpg`):** Detected 1 face and predicted `AI-Manipulated` (`p_fake = 0.9886`). Because this classic test image has heavy scan/JPEG compression artifacts, a single pre-trained model can produce false positives on compressed or out-of-distribution images.
+- **No-face & invalid inputs:** `data/sample/sample_image.jpg` returned `status = 'no_face'` and corrupted/non-image bytes returned `status = 'invalid_image'` cleanly without crashing.
+- *Note:* These checks only verify pipeline behavior; a handful of samples cannot measure real-world model accuracy (full dataset evaluation is planned for Week 3).
+
+
 
