@@ -1,3 +1,7 @@
+#testing files
+samples/
+output/
+models/
 
 # Python
 __pycache__/
