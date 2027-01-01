@@ -42,3 +42,7 @@ week3/data/
 week3/checkpoints/
 week3/models/
 .ipynb_checkpoints/
+# Kaggle credentials
+kaggle.json
+# Dataset-derived images (until redistribution permission is confirmed)
+week3/results/video_benchmark/success_failure_examples.png
