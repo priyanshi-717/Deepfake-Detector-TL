@@ -19,17 +19,19 @@ env/
 *.pt
 *.onnx
 
-# Datasets
+# Datasets & local test media
 data/
 dataset/
+samples/
 *.zip
 
 # Environment variables
 .env
 
-# IDE
+# IDE & agent tools
 .vscode/
 .idea/
+.antigravity/
 
 # OS
 .DS_Store
