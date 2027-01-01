@@ -54,35 +54,40 @@ This document tracks the 4-week implementation plan, technical decisions, experi
 ---
 
 ## 📅 Week 3 — Explainable Streamlit Web Application
-**Status:** ⬜ Planned
+**Status:** ✅ Completed
 
 ### Objectives
-- Design and build the interactive **Streamlit** application (`app.py`) implementing the **Track-Routed Detection UI** for both **Photos** (`Classic GAN` / `Modern Gen-AI` / `Face-Swap Still` / `Auto All-4`) and **Short Videos** (`N_FRAMES=16, mean` fixed; `Face-Swap` / `Full AI-Generated` / `Lip-Sync & Reenactment` / `Auto Lean-3`) with calibrated per-track thresholds.
-- Implement **visual explainability** features so predictions are transparent rather than black-box:
-  - **Grad-CAM / Attention Heatmap overlay** highlighting facial regions driving the Real vs. Fake prediction.
-  - **Frequency-domain (FFT) artifact view** on cropped faces.
-  - **Frame-by-frame confidence timeline chart** and suspicious-frame preview for short videos.
-  - Multi-face bounding boxes with per-face Real/Fake confidence scores.
+- Design and build the interactive **Streamlit** application (`apps/app.py` + `src/ui_shared.py`) implementing the **Track-Routed Detection UI** for both **Photos** (`Classic AI / GAN Faces` / `Modern Gen-AI Portrait` / `Face-Swap Still` / `Auto / Not Sure`) and **Short Videos** (`N_FRAMES=16, mean` fixed; `Suspect Face-Swap` / `Suspect Full AI-Generated` / `Suspect Lip-Sync` / `Auto / Not Sure`) with empirical 4-class safety bands.
+- Implement **human-intuitive visual explainability** (`src/explainability.py`) instead of opaque FFT plots:
+  - Color-coded **multi-face bounding boxes** with calibrated 4-class verdicts (`Real`, `Likely Real`, `Likely Fake`, `Fake`).
+  - Top-`k` ensemble **Grad-CAM / ViT sensitivity overlays** (`cam_overlay_rgb`) + **Spatial High-Pass Forensic Residual** (`residual_rgb`) highlighting smooth AI skin, compression blocks, and blending seams.
+  - **Anatomical Zone Focus breakdown** (with border-drift caution flags), **Face Clarity** sharpness score, **AI Jury Vote** bar chart, **16-frame Video Suspicion Timeline**, and plain-English verdict bullets.
 
 ### Deliverables
-- [ ] Modular inference + explainability code (`src/detector.py`, `src/explainability.py`)
-- [ ] Polished Streamlit UI (`app.py`) tested end-to-end on diverse photo and video inputs
+- [x] Core Track-Routed inference engine (`src/detector.py`, exported via `src/__init__.py`) + unit/live tests (`tests/test_detector.py`)
+- [x] Visual & plain-English explainability pipeline (`src/explainability.py`) + unit/live tests (`tests/test_explainability.py`)
+- [x] Empirical 8-route Option B safety-band calibration & explainability demo (`notebooks/03_week3_calibration_and_e2e.ipynb`)
+- [x] 5-screen guided Streamlit UI (`apps/app.py`, `src/ui_shared.py`, `apps/assets/`) + headless E2E tests (`tests/test_app.py`)
+- [x] Public Streamlit deployment on ModelScope Studios ([`https://modelscope.ai/studios/saivashista/ai-deepfake-detector`](https://modelscope.ai/studios/saivashista/ai-deepfake-detector)) + OpenCV YuNet `libEGL.so.1` fallback, `transformers` 4.x/5.x Grad-CAM support, clean workspace layout (`apps/`, `deploy/`), and 54-test verification
+- [x] Week 3 code walkthrough document (`summary_doc_files/week3_codes_summary.docx`)
 
 ### Notes / Findings
-- *To be updated during UI development.*
+- **4-Class Option B Safety Bands:** Calibrated `T_safe_real` (`<= 5%` FNR) and `T_safe_fake` (`<= 5%` FPR) around each route's Youden `T_mid` across `1,521` photos and `600` videos (`9,176` crops), routing borderline scores to an explicit inspection band.
+- **High-Pass Residual over 2D FFT:** Dropped raw 2D FFT plots in favor of a spatial high-pass residual map directly aligned with facial geometry, paired with plain-English "How to read this" guides in Screen 5 tabs.
+- **Cloud Compatibility & Repo Polish:** Added OpenCV YuNet fallback (`src/face_extractor.py`), cross-version ViT layer resolution (`src/explainability.py`), uncropped Screen 1 portrait cards (`apps/assets/`), `active_scan_id` / Scan-step warmup button guards (`apps/app.py`), and organized files into `apps/` & `deploy/`.
 
 ---
 
-## 📅 Week 4 — Public Deployment, Documentation & Submission
+## 📅 Week 4 — UI Upgrade, Final Evaluation Demo Video & PR Submission
 **Status:** ⬜ Planned
 
 ### Objectives
-- Deploy the Streamlit application publicly on **HuggingFace Spaces** (`sdk: streamlit`, 16 GB RAM) and verify cold-start, weight downloading, and inference latency on 2-vCPU hosting.
-- Finalize `README.md` with architecture diagram/pipeline, installation steps, Colab benchmark comparison results, live app link, and 2-minute demo video.
-- Perform final repository hygiene check (no API keys, credentials, datasets, or large weights tracked) and submit the Pull Request from `feature/24117071-SAIVASHISTA` to `priyanshi-717:main`.
+- Upgrade and refine the Streamlit web UI (`apps/app.py`, `src/ui_shared.py`) for cleaner visual polish, responsiveness, and evaluator usability, and sync updates to the live ModelScope Studio.
+- Finalize evaluation documentation (`README.md`, `findings.md`, `implementation.md`) with updated UI screenshots and live links.
+- Perform a final repository hygiene check (no API keys, credentials, datasets, or large weights tracked), record the 2-minute evaluation demo video, and submit the Pull Request from `feature/24117071-SAIVASHISTA` to `priyanshi-717:main`.
 
 ### Deliverables
-- [ ] Live public Streamlit app URL
-- [ ] Finalized `README.md` & `implementation.md`
-- [ ] 2-minute demo video
+- [ ] Upgraded & polished Streamlit UI synced to the live public Studio URL
+- [ ] Finalized evaluation `README.md`, `findings.md` & `implementation.md`
+- [ ] 2-minute final evaluation demo video
 - [ ] Pull Request submitted (not self-merged) + Fork URL & PR URL shared for evaluation

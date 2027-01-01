@@ -406,3 +406,22 @@ def test_extract_from_video_saves_frames_and_faces(
     assert all(p.is_file() and p.stat().st_size > 0 for p in result["saved_frame_paths"])
     assert len(result["saved_face_paths"]) >= 4
     assert all(p.is_file() and p.stat().st_size > 0 for p in result["saved_face_paths"])
+
+
+def test_yunet_fallback_when_mediapipe_missing_libegl(
+    monkeypatch: pytest.MonkeyPatch,
+    sample_face_image_path: Path,
+) -> None:
+    """Fallback seamlessly to OpenCV YuNet if MediaPipe fails with OSError (e.g. missing libEGL.so.1)."""
+    import src.face_extractor as fe
+
+    def _raise_egl(*_args: object, **_kwargs: object) -> object:
+        raise OSError("libEGL.so.1: cannot open shared object file: No such file or directory")
+
+    monkeypatch.setattr(fe.mp, "Image", _raise_egl)
+
+    with fe.MediaPipeFaceExtractor() as fallback_extractor:
+        faces = fallback_extractor.extract_from_image(sample_face_image_path)
+        assert fallback_extractor._use_yunet_fallback is True
+        assert len(faces) >= 1
+        assert faces[0].crop_rgb.shape == (224, 224, 3)

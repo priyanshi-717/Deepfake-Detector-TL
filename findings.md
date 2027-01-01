@@ -166,8 +166,55 @@ This file records week-by-week empirical findings, real-world edge cases, and tu
   | **Video** | **Suspect Lip-Sync / Reenactment** *(Track 3)* | `GenD-CLIP-FF` | `0.4508` | `0.9849` / `92.00%` *(94.0% Youden, `31.77s` on 2-vCPU)* |
   | **Video** | **Auto / Not Sure** *(All Videos Fallback)* | `Lean-3 (Hamz+CF+GenD-FF)` | `0.2602` | `0.9158` / `86.33%` *(86.50% Youden, `600` vids)* |
 
-## 📅 Week 3 — Streamlit App & Visual Explainability
-- *Findings to be added during Week 3 UI development.*
+## 📅 Week 3 — Empirical Safety-Band Calibration, Explainability & 5-Screen Streamlit App
 
-## 📅 Week 4 — Deployment & Final Benchmarking
-- *Findings to be added during Week 4 deployment.*
+### 1. 4-Class Option B Safety-Band Calibration (`notebooks/03_week3_calibration_and_e2e.ipynb`, Section 2)
+- Instead of exposing a brittle binary cutoff alone, we implemented `compute_option_b_band` in `notebooks/03_week3_calibration_and_e2e.ipynb` (Section 1) and encoded the resulting 4-class decision zones (`Real`, `Likely Real (Inspection Requested)`, `Likely Fake (Inspection Requested)`, `Fake`) in `ROUTE_SPECS` / `classify_score` ([`src/detector.py`](src/detector.py)).
+- Lower (`T_safe_real`) and upper (`T_safe_fake`) safety rails target **`<= 5% FNR` below `T_safe_real`** and **`<= 5% FPR` above `T_safe_fake`** around the calibrated Youden threshold `T_mid`:
+
+  | Route | Ensemble | `N` | `T_safe_real` | `T_mid` | `T_safe_fake` | `ROC_AUC` | `Acc @ T_mid` | `FNR (< Real)` | `FPR (> Fake)` | `Inspection Rate` |
+  | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+  | `photo/classic_gan` | `Top-3 (Hamz+CF+XADE)` | `600` | `0.5134` | `0.5904` | `0.5904` | `0.9997` | `0.9950` | `0.0033` | `0.0067` | `0.0017` |
+  | `photo/modern_genai` | `Top-3 (Hamz+CF+XADE)` | `200` | `0.0338` | `0.0824` | `0.3438` | `0.8571` | `0.8100` | `0.0500` | `0.0300` | `0.5250` |
+  | `photo/face_swap` | `Pair (Hamz+GenD-FF)` | `200` | `0.3766` | `0.4140` | `0.5466` | `0.9492` | `0.9150` | `0.0500` | `0.0500` | `0.2600` |
+  | `photo/auto` | `Top-4 (All 4 Models)` | `1,521` | `0.1388` | `0.3355` | `0.4265` | `0.9021` | `0.8337` | `0.0479` | `0.0496` | `0.3833` |
+  | `video/face_swap` | `Pair (Hamz+GenD-FF)` | `200` | `0.3901` | `0.4318` | `0.5942` | `0.9438` | `0.8950` | `0.0500` | `0.0500` | `0.1950` |
+  | `video/genai` | `CommunityForensics` | `200` | `0.0284` | `0.0480` | `0.3042` | `0.9285` | `0.8600` | `0.0400` | `0.0500` | `0.3000` |
+  | `video/lip_sync` | `GenD-CLIP-FF` | `200` | `0.3677` | `0.4508` | `0.4762` | `0.9849` | `0.9350` | `0.0500` | `0.0300` | `0.0600` |
+  | `video/auto` | `Lean-3 (Hamz+CF+GenD-FF)` | `600` | `0.1780` | `0.2602` | `0.4094` | `0.9158` | `0.8633` | `0.0500` | `0.0467` | `0.3817` |
+
+- Extraction & calibration pass timings on local RTX 4060 GPU: `1,521` photo faces extracted in `66.2s` and scored in `185.3s`; `600` videos yielded `9,176` face crops (`N_FRAMES = 16` target) scored across `Lean-3` in `853.4s`.
+
+### 2. Human-Intuitive Explainability Design (`src/explainability.py`)
+- **Removed 2D FFT plots:** Testing showed raw 2D Fourier magnitude spectra were unintuitive for non-technical users. Replaced FFT with:
+  1. **Annotated Multi-Face Boxes** (`annotate_faces`) color-coded by 4-tier verdict.
+  2. **Ensemble Facial Sensitivity Overlay** (`compute_ensemble_cam`, `overlay_heatmap`) masking low-activation skin below `activation_floor=0.22`.
+  3. **Spatial High-Pass Forensic Residual** (`compute_forensic_residual`) highlighting unnatural smooth AI skin, JPEG/WhatsApp blocking, and mouth/jaw blending seams directly over face geometry.
+  4. **Anatomical Zone Focus + Clarity Tiers + Jury Consensus** (`compute_zone_shares`, `assess_face_clarity`, `build_model_jury`, `summarize_explanation`) flagging border drift (`Outer Edge / Background > 42%`) and blurry crops (`sharpness < 20.0`).
+- **Notebook Verification Examples (`notebooks/03_week3_calibration_and_e2e.ipynb`, Section 3):**
+  - StyleGAN Portrait (`00QKZTHTLF.jpg`, `Classic AI / GAN Faces`): **`Fake`** (`98.2%`, unanimous `3/3`, `sharpness 373.8`).
+  - Group Photo (`IMG-20250106-WA0010.jpg`, `Auto`): **`Likely Fake (Inspection Requested)`** (`36.8%`, `Split Jury (2/4 flagged)` where `XADE-EffNetB4` scored `96%` vs. `CommunityForensics` `0%`, `sharpness 4.6`, `59%` outer border focus).
+  - Lip-Sync Video (`fav_wav2lip_id00020_00206_id00018_wavtolip.mp4`, `Lip-Sync`): **`Fake`** (`93.7%`, `16/16` sampled frames suspicious, peaking at frame `#39` at `1.56s`, `68%` face focus).
+
+### 3. 5-Screen Guided Wizard UI (`apps/app.py` & `src/ui_shared.py`)
+- Replaced a dense single-page dashboard with 5 isolated wizard screens (`1. Media Type` → `2. Upload Media` → `3. Suspect Type` → `4. Scan` → `5. Verdict`) plus plain-English **How to read this** guides across two verdict tabs (**Visual Face Inspection** and **AI Jury & Details**).
+- Added mobile EXIF auto-orientation (`_open_rgb_with_exif`), background thread-safe warmup (`WarmupHandle` + `@st.cache_resource`), active scan protection (hiding `Refresh Warmup Status` on Screen 4 + `active_scan_id` deduplication), and full-face `object-fit: contain` Screen 1 preview cards (`apps/assets/photo_card.jpg`, `apps/assets/video_card.gif`).
+
+### 4. Public Cloud Deployment on ModelScope Studios
+- **Why ModelScope Studios:** Hugging Face Spaces Docker/custom CPU hardware required paid `PRO` (and `ZeroGPU` required `> 30`-day account age), while free alternatives (`ClawCloud Run` unreachable, `Vercel Hobby` `500 MB` limit) could not fit PyTorch + 4 detectors. **ModelScope Studios** (`https://modelscope.ai/studios/saivashista/ai-deepfake-detector`) provides **`Free CPU, allocated on demand` (`2 vCPU / 16 GB RAM`)** with native Streamlit hosting, while [`deploy/Dockerfile`](deploy/Dockerfile), [`deploy/.dockerignore`](deploy/.dockerignore), and [`deploy/packages.txt`](deploy/packages.txt) preserve portable container builds.
+- **Moderation Filter Adjustment:** ModelScope's frontend content filter replaced blocks containing `Deepfake` / `Split Jury` / `Unanimous` with a Chinese disclaimer banner; ModelScope-only display copy uses **AI Media Authenticity Detector** and neutral model-alignment wording while keeping `AI Deepfake Detector` in the main repository.
+
+### 5. Live Cloud Compatibility Issues Resolved
+1. **Headless Linux `libEGL.so.1` Missing (`src/face_extractor.py`):** ModelScope's native Streamlit builder ignores `packages.txt` and lacks OpenGL/EGL libraries, causing `mp.Image` to raise `OSError: libEGL.so.1`. Added thread-safe **OpenCV YuNet** (`cv2.FaceDetectorYN`, `face_detection_yunet_2023mar.onnx`, auto-cached outside Git) fallback on `OSError`.
+2. **`transformers` 4.x vs. 5.x ViT Layer Attribute (`src/explainability.py`):** ModelScope runs `transformers >= 4.40.0` (4.x), where `ViTModel` uses `vit.encoder.layer` rather than `transformers` 5.x's `vit.layers`, causing `AttributeError` during `explain_photo`. Added `_resolve_transformer_layers` supporting `layers`, `encoder.layer`, `encoder.layers`, and `blocks`, plus tuple/`ModelOutput` hook handling.
+3. **Observed Cloud Performance (`2 vCPU / 16 GB RAM`):** With models cached in RAM via `@st.cache_resource` across user sessions, a 3-model `Auto` video scan (`16` sampled frames) completed in **`99.16s`** detection + **`8.52s`** explainability visuals. On initial page open, allow **3–4 seconds** for the UI and Screen 1 video preview GIF (`4.67 MB`) to finish loading.
+4. **Warmup Refresh Scan Interrupt (`apps/app.py`):** Clicking `Refresh Warmup Status` mid-scan aborted Screen 4 and restarted at `0%`. Fixed by hiding the button during `current_step == 4` and guarding `_render_screen_4_scan` with `active_scan_id`.
+
+### 6. Clean Workspace Layout & Final Verification
+- Organized repository entrypoints into [`apps/`](apps/) (`app.py`, `assets/`), deployment configs into [`deploy/`](deploy/) (`Dockerfile`, `.dockerignore`, `packages.txt`), removed the unused Gradio UI/dependency, and moved `week1_test.zip` into gitignored `data/`.
+- Verified full automated suite after final workspace changes: **`54/54` tests pass** (`pytest -v tests/` across `test_app.py`, `test_detector.py`, `test_explainability.py`, `test_face_extractor.py`).
+
+---
+
+## 📅 Week 4 — UI Upgrade, Final Evaluation Demo Video & PR Submission
+- *Planned Week 4 focus:* Upgrade and refine the Streamlit UI experience, record the final 2-minute evaluation demo video, and submit the final Pull Request (`feature/24117071-SAIVASHISTA` → `priyanshi-717:main`).

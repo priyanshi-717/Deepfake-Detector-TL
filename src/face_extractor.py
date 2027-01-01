@@ -7,6 +7,7 @@ import math
 import os
 from pathlib import Path
 import tempfile
+import threading
 from typing import Any, Iterator
 import urllib.request
 
@@ -20,9 +21,18 @@ BLAZE_FACE_MODEL_URL = (
     "https://huggingface.co/litert-community/"
     "MediaPipe-FaceDetector-BlazeFace-Full-Range/resolve/main/blaze_face_full_range.tflite"
 )
+YUNET_MODEL_URL = (
+    "https://huggingface.co/opencv/"
+    "face_detection_yunet/resolve/main/face_detection_yunet_2023mar.onnx"
+)
 DEFAULT_MODEL_CACHE_DIR = Path.home() / ".cache" / "deepfake_detector"
 MODEL_FILENAME = "blaze_face_full_range.tflite"
+YUNET_MODEL_FILENAME = "face_detection_yunet_2023mar.onnx"
 _SEQUENTIAL_SCAN_THRESHOLD = 500
+DEFAULT_DETECTION_MAX_DIM = 720
+ALLOWED_VIDEO_EXTS: tuple[str, ...] = (".mp4",)
+MAX_VIDEO_UPLOAD_MB: float = 50.0
+MAX_VIDEO_DURATION_SEC: float = 60.0
 
 
 @dataclass
@@ -37,23 +47,20 @@ class ExtractedFace:
     sharpness: float = 0.0
 
 
-def ensure_face_detector_model(
+def _ensure_cached_model_file(
+    filename: str,
+    model_url: str,
     cache_dir: str | Path | None = None,
-    model_url: str = BLAZE_FACE_MODEL_URL,
     timeout_sec: float = 30.0,
+    tmp_prefix: str = "model_",
 ) -> Path:
-    """Ensure ``blaze_face_full_range.tflite`` exists in a local cache directory.
-
-    Downloads the official MediaPipe BlazeFace TFLite weights into
-    ``~/.cache/deepfake_detector/`` (or ``cache_dir``) only when not already cached,
-    keeping binary model weights outside the Git repository.
-    """
+    """Download and atomically cache a binary face-detector model outside the Git repo."""
     target_dir = (
         Path(cache_dir).expanduser().resolve()
         if cache_dir is not None
         else DEFAULT_MODEL_CACHE_DIR.expanduser().resolve()
     )
-    model_path = target_dir / MODEL_FILENAME
+    model_path = target_dir / filename
     if model_path.is_file() and model_path.stat().st_size > 0:
         return model_path
 
@@ -63,7 +70,7 @@ def ensure_face_detector_model(
         headers={"User-Agent": "deepfake-detector-face-extractor/1.0"},
     )
     tmp_fd, tmp_name = tempfile.mkstemp(
-        prefix="blaze_face_",
+        prefix=tmp_prefix,
         suffix=".part",
         dir=str(target_dir),
     )
@@ -77,7 +84,7 @@ def ensure_face_detector_model(
                         break
                     out_file.write(chunk)
         if tmp_path.stat().st_size == 0:
-            raise RuntimeError(f"Downloaded empty MediaPipe model file from {model_url}")
+            raise RuntimeError(f"Downloaded empty model file from {model_url}")
         tmp_path.replace(model_path)
         return model_path
     except Exception as exc:
@@ -86,8 +93,38 @@ def ensure_face_detector_model(
         if isinstance(exc, RuntimeError):
             raise
         raise RuntimeError(
-            f"Failed to download MediaPipe FaceDetector model from {model_url}: {exc}"
+            f"Failed to download face detector model from {model_url}: {exc}"
         ) from exc
+
+
+def ensure_face_detector_model(
+    cache_dir: str | Path | None = None,
+    model_url: str = BLAZE_FACE_MODEL_URL,
+    timeout_sec: float = 30.0,
+) -> Path:
+    """Ensure ``blaze_face_full_range.tflite`` exists in a local cache directory."""
+    return _ensure_cached_model_file(
+        filename=MODEL_FILENAME,
+        model_url=model_url,
+        cache_dir=cache_dir,
+        timeout_sec=timeout_sec,
+        tmp_prefix="blaze_face_",
+    )
+
+
+def ensure_yunet_detector_model(
+    cache_dir: str | Path | None = None,
+    model_url: str = YUNET_MODEL_URL,
+    timeout_sec: float = 30.0,
+) -> Path:
+    """Ensure ``face_detection_yunet_2023mar.onnx`` exists for EGL-free Linux fallback."""
+    return _ensure_cached_model_file(
+        filename=YUNET_MODEL_FILENAME,
+        model_url=model_url,
+        cache_dir=cache_dir,
+        timeout_sec=timeout_sec,
+        tmp_prefix="yunet_",
+    )
 
 
 def clamp_and_pad_bbox(
@@ -154,6 +191,64 @@ def compute_laplacian_sharpness(rgb_crop: np.ndarray) -> float:
         raise ValueError(f"Expected 2D or 3D RGB array, got shape={rgb_crop.shape}")
     laplacian = cv2.Laplacian(gray, cv2.CV_64F)
     return float(laplacian.var())
+
+
+def validate_video_upload(
+    video_path: str | Path,
+    allowed_exts: tuple[str, ...] = ALLOWED_VIDEO_EXTS,
+    max_size_mb: float = MAX_VIDEO_UPLOAD_MB,
+    max_duration_sec: float = MAX_VIDEO_DURATION_SEC,
+) -> dict[str, float | str]:
+    """Validate an uploaded video against format (.mp4), size, and duration guardrails.
+
+    Returns a summary dictionary containing ``path``, ``size_mb``, ``fps``,
+    ``total_frames``, and ``duration_sec``.
+    """
+    path = Path(video_path)
+    if not path.exists():
+        raise FileNotFoundError(f"Video file not found: {path}")
+    if not path.is_file():
+        raise ValueError(f"Video path is not a file: {path}")
+
+    ext = path.suffix.lower()
+    allowed_norm = tuple(e.lower() if e.startswith(".") else f".{e.lower()}" for e in allowed_exts)
+    if ext not in allowed_norm:
+        raise ValueError(
+            f"Unsupported video format '{ext or '<none>'}'. Only {', '.join(allowed_norm)} files are accepted."
+        )
+
+    byte_size = path.stat().st_size
+    if byte_size == 0:
+        raise ValueError(f"Video file is empty: {path}")
+    size_mb = float(byte_size / (1024.0 * 1024.0))
+    if size_mb > max_size_mb:
+        raise ValueError(
+            f"Video file is too large ({size_mb:.1f} MB). Maximum allowed size is {max_size_mb:.0f} MB."
+        )
+
+    cap = cv2.VideoCapture(str(path))
+    if not cap.isOpened():
+        cap.release()
+        raise ValueError(f"Unable to open video file: {path}")
+    try:
+        raw_total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        raw_fps = float(cap.get(cv2.CAP_PROP_FPS))
+        fps = raw_fps if (math.isfinite(raw_fps) and raw_fps > 0.0) else 0.0
+        duration_sec = float(raw_total / fps) if (raw_total > 0 and fps > 0.0) else 0.0
+        if duration_sec > max_duration_sec:
+            raise ValueError(
+                f"Video duration ({duration_sec:.1f}s) exceeds the {max_duration_sec:.0f}s limit."
+            )
+    finally:
+        cap.release()
+
+    return {
+        "path": str(path),
+        "size_mb": round(size_mb, 3),
+        "fps": fps,
+        "total_frames": float(raw_total),
+        "duration_sec": round(duration_sec, 3),
+    }
 
 
 def _to_contiguous_uint8_rgb(rgb_image: np.ndarray) -> np.ndarray:
@@ -244,6 +339,7 @@ class MediaPipeFaceExtractor:
         model_path: str | Path | None = None,
         cache_dir: str | Path | None = None,
         min_face_size: int = 20,
+        detection_max_dim: int | None = DEFAULT_DETECTION_MAX_DIM,
     ) -> None:
         """Initialize face-extraction configuration.
 
@@ -258,6 +354,9 @@ class MediaPipeFaceExtractor:
                 is ``None`` (defaults to ``~/.cache/deepfake_detector``).
             min_face_size: Minimum raw bounding-box width and height (in pixels)
                 required to keep a detection, filtering out tiny background faces.
+            detection_max_dim: Optional maximum width/height used only when running
+                BlazeFace detection on oversized images/frames; crops are always sliced
+                from the original full-resolution RGB input.
         """
         if not (0.0 <= min_detection_confidence <= 1.0):
             raise ValueError(
@@ -268,6 +367,10 @@ class MediaPipeFaceExtractor:
             raise ValueError(f"padding_ratio must be >= 0.0, got {padding_ratio}")
         if min_face_size < 0:
             raise ValueError(f"min_face_size must be >= 0, got {min_face_size}")
+        if detection_max_dim is not None and int(detection_max_dim) <= 0:
+            raise ValueError(
+                f"detection_max_dim must be positive or None, got {detection_max_dim}"
+            )
 
         normalized_output_size: tuple[int, int] | None = None
         if output_size is not None:
@@ -288,7 +391,11 @@ class MediaPipeFaceExtractor:
         self._model_path = Path(model_path) if model_path is not None else None
         self._cache_dir = Path(cache_dir) if cache_dir is not None else None
         self.min_face_size = int(min_face_size)
+        self.detection_max_dim = int(detection_max_dim) if detection_max_dim is not None else None
         self._detector: mp_vision.FaceDetector | None = None
+        self._yunet_detector: Any | None = None
+        self._use_yunet_fallback: bool = False
+        self._yunet_lock = threading.Lock()
 
     def _get_detector(self) -> mp_vision.FaceDetector:
         """Lazily create and reuse the MediaPipe Tasks ``FaceDetector`` instance."""
@@ -311,11 +418,70 @@ class MediaPipeFaceExtractor:
             self._detector = mp_vision.FaceDetector.create_from_options(options)
         return self._detector
 
+    def _get_yunet_detector(self) -> Any:
+        """Lazily create the OpenCV YuNet detector for headless Linux hosts lacking libEGL."""
+        if self._yunet_detector is None:
+            yunet_path = ensure_yunet_detector_model(cache_dir=self._cache_dir)
+            self._yunet_detector = cv2.FaceDetectorYN.create(
+                str(yunet_path),
+                "",
+                (320, 320),
+                self.min_detection_confidence,
+                0.3,
+                5000,
+            )
+        return self._yunet_detector
+
+    def _detect_raw_boxes(self, det_rgb: np.ndarray) -> list[tuple[float, float, float, float, float]]:
+        """Run MediaPipe BlazeFace, falling back to OpenCV YuNet if libEGL/GL is absent."""
+        if not self._use_yunet_fallback:
+            try:
+                mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=det_rgb)
+                detection_result = self._get_detector().detect(mp_image)
+                raw_boxes: list[tuple[float, float, float, float, float]] = []
+                for detection in detection_result.detections or []:
+                    bbox_obj = detection.bounding_box
+                    if bbox_obj is None:
+                        continue
+                    conf = float(detection.categories[0].score) if detection.categories else 0.0
+                    raw_boxes.append(
+                        (
+                            float(bbox_obj.origin_x),
+                            float(bbox_obj.origin_y),
+                            float(bbox_obj.width),
+                            float(bbox_obj.height),
+                            conf,
+                        )
+                    )
+                return raw_boxes
+            except OSError:
+                self._use_yunet_fallback = True
+                if self._detector is not None:
+                    try:
+                        self._detector.close()
+                    except Exception:
+                        pass
+                    self._detector = None
+
+        det_bgr = cv2.cvtColor(det_rgb, cv2.COLOR_RGB2BGR)
+        det_h, det_w = det_bgr.shape[:2]
+        with self._yunet_lock:
+            yunet = self._get_yunet_detector()
+            yunet.setInputSize((det_w, det_h))
+            _, yunet_faces = yunet.detect(det_bgr)
+
+        raw_boxes = []
+        if yunet_faces is not None:
+            for row in yunet_faces:
+                raw_boxes.append((float(row[0]), float(row[1]), float(row[2]), float(row[3]), float(row[-1])))
+        return raw_boxes
+
     def close(self) -> None:
-        """Release the underlying MediaPipe ``FaceDetector`` resources."""
+        """Release underlying face detector resources."""
         if self._detector is not None:
             self._detector.close()
             self._detector = None
+        self._yunet_detector = None
 
     def __enter__(self) -> MediaPipeFaceExtractor:
         return self
@@ -336,26 +502,33 @@ class MediaPipeFaceExtractor:
         rgb_uint8 = _to_contiguous_uint8_rgb(rgb_image)
         height, width = rgb_uint8.shape[:2]
 
-        mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_uint8)
-        detection_result = self._get_detector().detect(mp_image)
-        detections = detection_result.detections or []
+        # Downscale oversized frames strictly for coordinate detection;
+        # face crops below are still sliced from full-resolution rgb_uint8.
+        det_rgb = rgb_uint8
+        scale = 1.0
+        if self.detection_max_dim is not None and max(width, height) > self.detection_max_dim:
+            scale = float(self.detection_max_dim) / float(max(width, height))
+            det_w = max(2, int(round(width * scale)))
+            det_h = max(2, int(round(height * scale)))
+            det_rgb = np.ascontiguousarray(cv2.resize(rgb_uint8, (det_w, det_h), interpolation=cv2.INTER_AREA))
 
+        raw_boxes = self._detect_raw_boxes(det_rgb)
+
+        inv_scale = 1.0 / scale
         faces: list[ExtractedFace] = []
-        for detection in detections:
-            bbox_obj = detection.bounding_box
-            if bbox_obj is None:
-                continue
-            if (
-                self.min_face_size > 0
-                and min(int(bbox_obj.width), int(bbox_obj.height)) < self.min_face_size
-            ):
+        for raw_x, raw_y, raw_w, raw_h, confidence in raw_boxes:
+            orig_x = raw_x * inv_scale
+            orig_y = raw_y * inv_scale
+            box_w = raw_w * inv_scale
+            box_h = raw_h * inv_scale
+            if self.min_face_size > 0 and min(box_w, box_h) < self.min_face_size:
                 continue
 
             padded_bbox = clamp_and_pad_bbox(
-                origin_x=bbox_obj.origin_x,
-                origin_y=bbox_obj.origin_y,
-                box_width=bbox_obj.width,
-                box_height=bbox_obj.height,
+                origin_x=orig_x,
+                origin_y=orig_y,
+                box_width=box_w,
+                box_height=box_h,
                 image_width=width,
                 image_height=height,
                 padding_ratio=self.padding_ratio,
@@ -382,11 +555,6 @@ class MediaPipeFaceExtractor:
                         interpolation=interpolation,
                     )
 
-            confidence = (
-                float(detection.categories[0].score)
-                if detection.categories
-                else 0.0
-            )
             faces.append(
                 ExtractedFace(
                     crop_rgb=crop,
