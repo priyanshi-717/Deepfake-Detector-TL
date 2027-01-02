@@ -1,6 +1,6 @@
 import streamlit as st
 from PIL import Image, ImageOps
-
+import hashlib
 import tempfile
 from pathlib import Path
 import pandas as pd
@@ -11,7 +11,8 @@ from detector import (
     analyze_video,
     create_detector,
     FACE_MODEL_PATH,
-    AVAILABLE_MODELS
+    AVAILABLE_MODELS,
+    get_available_models
 )
 
 st.set_page_config(
@@ -19,6 +20,29 @@ st.set_page_config(
     page_icon="🔍",
     layout="wide"
 )
+# -----------------------------------
+# Initialize session state
+# -----------------------------------
+
+if "image_result" not in st.session_state:
+    st.session_state.image_result = None
+
+if "video_result" not in st.session_state:
+    st.session_state.video_result = None
+
+if "image_signature" not in st.session_state:
+    st.session_state.image_signature = None
+
+if "video_signature" not in st.session_state:
+    st.session_state.video_signature = None
+
+def get_file_signature(uploaded_file):
+    if uploaded_file is None:
+        return None
+
+    return hashlib.sha256(
+        uploaded_file.getvalue()
+    ).hexdigest()
 
 # -----------------------------------
 # Load models only once
@@ -56,13 +80,52 @@ st.divider()
 # -----------------------------------
 
 st.sidebar.header("Detection Settings")
-selected_model = st.sidebar.selectbox(
-    "Deepfake Detection Model",
-    options=list(AVAILABLE_MODELS.keys()),
-    index=1
+
+available_models, unavailable_models = (
+    get_available_models()
 )
 
-model_name = AVAILABLE_MODELS[selected_model]
+model_options = list(available_models.keys())
+
+default_model = (
+    "EfficientNet-B0"
+    if "EfficientNet-B0" in model_options
+    else "Vision Transformer"
+)
+
+selected_model = st.sidebar.selectbox(
+    "Deepfake Detection Model",
+    options=model_options,
+    index=model_options.index(default_model)
+)
+
+model_name = available_models[selected_model]
+
+if unavailable_models:
+
+    with st.sidebar.expander(
+        "Unavailable Models"
+    ):
+
+        st.caption(
+            "The following models require "
+            "locally installed trained weights."
+        )
+
+        for name, path in unavailable_models.items():
+
+            st.write(f"**{name}**")
+            st.code(
+                f"week3/models/{path.name}",
+                language="text"
+            )
+
+        st.info(
+            "The pretrained Vision Transformer "
+            "can be downloaded automatically "
+            "during its first use."
+        )
+
 
 detection_confidence = st.sidebar.slider(
     "Face detection confidence",
@@ -168,6 +231,17 @@ def render_image_detection():
         "Upload an image",
         type=["jpg", "jpeg", "png"]
     )
+    current_signature = (
+        get_file_signature(uploaded_file),
+        model_name,
+        detection_confidence,
+        padding
+    )
+
+    if current_signature != st.session_state.image_signature:
+
+        st.session_state.image_result = None
+        st.session_state.image_signature = current_signature
 
     if uploaded_file is not None:
 
@@ -189,6 +263,8 @@ def render_image_detection():
             use_container_width=True
         ):
 
+            st.session_state.image_result = None
+
             with st.spinner("Analyzing image..."):
 
                 try:
@@ -200,7 +276,7 @@ def render_image_detection():
                         detection_confidence
                     )
 
-                    result = analyze_image(
+                    st.session_state.image_result = analyze_image(
                         image,
                         face_detector,
                         processor,
@@ -211,6 +287,10 @@ def render_image_detection():
                 except Exception as error:
                     st.error(f"Analysis failed: {error}")
                     st.stop()
+
+        if st.session_state.image_result is not None:
+
+            result = st.session_state.image_result
 
             st.divider()
             st.subheader("Analysis Results")
@@ -360,6 +440,18 @@ def render_video_detection():
     aggregation_method = aggregation_options[
         selected_aggregation
     ]
+    current_signature = (
+        get_file_signature(uploaded_video),
+        model_name,
+        detection_confidence,
+        padding,
+        num_frames
+    )
+
+    if current_signature != st.session_state.video_signature:
+
+        st.session_state.video_result = None
+        st.session_state.video_signature = current_signature
 
     st.caption(
         "Mean averages frame scores. Majority voting "
@@ -378,80 +470,95 @@ def render_video_detection():
 
     st.video(uploaded_video)
 
-    if not st.button(
+    if st.button(
         "Analyze Video",
         type="primary",
         use_container_width=True
     ):
-        return
 
-    progress_bar = st.progress(
-        0,
-        text="Initializing models..."
-    )
+        st.session_state.video_result = None
+        
 
-    video_path = None
-
-    try:
-
-        processor, model = initialize_classifier(
-            model_name
+        progress_bar = st.progress(
+            0,
+            text="Initializing models..."
         )
 
-        face_detector = initialize_face_detector(
-            detection_confidence
-        )
+        video_path = None
 
-        # Save uploaded video temporarily
-        suffix = Path(uploaded_video.name).suffix
+        try:
 
-        with tempfile.NamedTemporaryFile(
-            delete=False,
-            suffix=suffix
-        ) as temp_file:
-
-            temp_file.write(
-                uploaded_video.getvalue()
+            processor, model = initialize_classifier(
+                model_name
             )
 
-            video_path = Path(temp_file.name)
-
-        def update_progress(progress):
-
-            progress_bar.progress(
-                float(progress),
-                text=f"Analyzing video: {progress:.0%}"
+            face_detector = initialize_face_detector(
+                detection_confidence
             )
 
-        result = analyze_video(
-            video_path,
-            face_detector,
-            processor,
-            model,
-            num_frames=num_frames,
-            padding=padding,
-            threshold=0.5,
-            progress_callback=update_progress,
-            aggregation=aggregation_method
-        )
+            # Save uploaded video temporarily
+            suffix = Path(uploaded_video.name).suffix
 
-        progress_bar.empty()
+            with tempfile.NamedTemporaryFile(
+                delete=False,
+                suffix=suffix
+            ) as temp_file:
+                video_path = Path(temp_file.name)
 
-    except Exception as error:
+                temp_file.write(
+                    uploaded_video.getvalue()
+                )
 
-        progress_bar.empty()
 
-        st.error(
-            f"Video analysis failed: {error}"
-        )
+            def update_progress(progress):
 
+                progress_bar.progress(
+                    float(progress),
+                    text=f"Analyzing video: {progress:.0%}"
+                )
+
+            st.session_state.video_result = analyze_video(
+                video_path,
+                face_detector,
+                processor,
+                model,
+                num_frames=num_frames,
+                padding=padding,
+                threshold=0.5,
+                progress_callback=update_progress,
+                aggregation=aggregation_method
+            )
+
+            progress_bar.empty()
+
+        except Exception as error:
+
+            progress_bar.empty()
+
+            st.error(
+                f"Video analysis failed: {error}"
+            )
+
+            return
+
+        finally:
+
+            if video_path is not None:
+                video_path.unlink(missing_ok=True)
+    if st.session_state.video_result is None:
         return
 
-    finally:
+    result = st.session_state.video_result.copy()
 
-        if video_path is not None:
-            video_path.unlink(missing_ok=True)
+    selected_result = result["aggregation_results"][
+        aggregation_method
+    ]
 
+    result["label"] = selected_result["label"]
+
+    result["fake_score"] = selected_result["fake_score"]
+
+    result["aggregation"] = aggregation_method
     # -----------------------------------
     # Analysis summary
     # -----------------------------------

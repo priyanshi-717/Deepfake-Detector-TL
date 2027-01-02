@@ -39,7 +39,29 @@ AVAILABLE_MODELS = {
     "EfficientNet-B0": "efficientnet_b0",
     "Vision Transformer": "vit"
 }
+def get_available_models():
 
+    available = {}
+    unavailable = {}
+
+    for display_name, model_name in AVAILABLE_MODELS.items():
+
+        if model_name == "vit":
+            available[display_name] = model_name
+            continue
+
+        checkpoint_path = (
+            CUSTOM_MODELS_DIR
+            / f"{model_name}_inference.pth"
+        )
+
+        if checkpoint_path.is_file():
+            available[display_name] = model_name
+
+        else:
+            unavailable[display_name] = checkpoint_path
+
+    return available, unavailable
 CLASS_MAPPING = {
     0: "Real",
     1: "Fake"
