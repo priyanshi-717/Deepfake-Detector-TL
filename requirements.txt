@@ -1,0 +1,12 @@
+# Core computer vision
+opencv-python>=4.9
+numpy>=1.26
+mediapipe>=0.10.14
+
+# Deep learning (CPU build is fine for Week 1; Colab already has a GPU build)
+torch>=2.2
+torchvision>=0.17
+
+# Visualisation / notebooks
+matplotlib>=3.8
+ipykernel>=6.29

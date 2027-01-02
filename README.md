@@ -61,3 +61,82 @@ AI-generated faces and deepfake videos are everywhere today. In this project, yo
 - [ ]  End-to-end face-extraction + Real/Fake classification pipeline (image + short video)
 - [ ]  Deployed Streamlit / HuggingFace Spaces web app
 - [ ]  GitHub repo with accuracy notes + 2-minute demo video
+
+---
+
+# Week 1: Face Extraction Pipeline
+
+**By:** Gunakala Piyoosh Pranav (24114038)
+
+```
+Input video → Frame extraction → Face detection → Face cropping → Saved face images
+```
+
+## How it works
+
+1. **Frames:** OpenCV reads the video and keeps one frame per second (`step = fps × seconds`).
+2. **Detection:** MediaPipe BlazeFace finds faces. It shrinks its input to 128 × 128, so small faces get lost in a wide frame. We therefore also search overlapping square tiles, then remove duplicate boxes using IoU.
+3. **No face:** the frame is counted and skipped.
+4. **Cropping:** the box is made 50% bigger and square, then moved back inside the frame if needed. The face is never stretched.
+5. **Saving:** each crop is resized to 224 × 224, the usual input size for pre-trained CNNs and ViTs.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `notebooks/week1_pipeline.ipynb` | Images, tensors, video, detection and cropping, explained cell by cell |
+| `notebooks/week1_cnn_and_vit.ipynb` | How CNNs, ViTs and pre-trained models work, with small demos |
+| `src/face_pipeline.py` | The full pipeline as a script |
+| `src/download_assets.py` | Downloads the face model and sample videos (about 22 MB) |
+| `src/check_setup.py` | Checks that every library is installed |
+
+## How to run
+
+Tested with Python 3.11 on Windows.
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate            # Linux/Mac: source .venv/bin/activate
+pip install -r requirements.txt
+python src/download_assets.py
+python src/face_pipeline.py data/samples/face-demographics-walking.mp4
+```
+
+Use `--every 0.5` to take a frame every half second. Results are saved in `outputs/<video name>/` as `frames/`, `boxes/` and `faces/`.
+
+Open the notebooks in VS Code or Jupyter. Run `week1_pipeline.ipynb` first.
+
+## Results
+
+One frame per second, on two sample videos:
+
+| Video | Frames | Faces (whole frame only) | Faces (with tiles) | Frames with no face found |
+|---|---|---|---|---|
+| `face-demographics-walking.mp4` | 61 | 4 | **15** | 51 |
+| `head-pose-face-detection-female.mp4` | 135 | 135 | 135 | 0 |
+
+Many of the 51 frames show an empty corridor. In the others, people are too far away to be detected.
+
+**Tiles find faces that the whole-frame search misses**
+
+![Detection without and with tiles](screenshots/tiles_comparison.png)
+
+**From the detected box to the final crop**
+
+![Crop steps](screenshots/crop_steps.png)
+
+**Saved faces**
+
+![Faces from the walking video](screenshots/faces_walking.png)
+![Faces from the head-pose video](screenshots/faces_head_pose.png)
+
+## Libraries
+
+OpenCV (images and video), MediaPipe (face detection), PyTorch and torchvision (tensors and models), NumPy (arrays), Matplotlib (plots).
+
+## Limits
+
+- Faces far from the camera are still missed.
+- Only two indoor videos were tested.
+
+Sample videos: [Intel IoT DevKit sample-videos](https://github.com/intel-iot-devkit/sample-videos), CC BY 4.0. Frames were cropped, resized and marked with boxes.

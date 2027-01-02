@@ -34,3 +34,16 @@ dataset/
 # OS
 .DS_Store
 Thumbs.db
+
+# --- Added for Week 1 pipeline ---
+# Generated frames / face crops (keep folder only)
+outputs/*
+!outputs/.gitkeep
+
+# Downloaded model weights (e.g. MediaPipe .tflite)
+models/*
+!models/.gitkeep
+*.tflite
+
+# Secrets
+*.key
