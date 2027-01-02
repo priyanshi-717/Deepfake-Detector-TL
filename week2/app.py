@@ -346,6 +346,26 @@ def render_video_detection():
         value=24,
         step=8
     )
+    aggregation_options = {
+        "Mean Fake Score": "mean",
+        "Majority Voting": "majority",
+        "Maximum Fake Score": "maximum"
+    }
+
+    selected_aggregation = st.selectbox(
+        "Video Aggregation Method",
+        options=list(aggregation_options.keys())
+    )
+
+    aggregation_method = aggregation_options[
+        selected_aggregation
+    ]
+
+    st.caption(
+        "Mean averages frame scores. Majority voting "
+        "counts flagged frames. Maximum uses the "
+        "highest frame score."
+    )
 
     st.caption(
         "Frames are sampled evenly throughout "
@@ -411,7 +431,8 @@ def render_video_detection():
             num_frames=num_frames,
             padding=padding,
             threshold=0.5,
-            progress_callback=update_progress
+            progress_callback=update_progress,
+            aggregation=aggregation_method
         )
 
         progress_bar.empty()
@@ -440,11 +461,11 @@ def render_video_detection():
 
     score = result["fake_score"]
 
-    if score is None:
+    if result["label"] == "Inconclusive":
 
         st.warning(
-            "Inconclusive: no faces were detected "
-            "in the sampled frames."
+            "Inconclusive prediction: no valid face "
+            "scores or a tied majority vote."
         )
 
     elif result["label"] == "Fake":
@@ -468,8 +489,14 @@ def render_video_detection():
         result["label"]
     )
 
+    score_labels = {
+        "mean": "Mean Fake Score",
+        "majority": "Fake Frame Percentage",
+        "maximum": "Maximum Fake Score"
+    }
+
     col2.metric(
-        "Video Fake Score",
+        score_labels[aggregation_method],
         f"{score:.2%}" if score is not None else "N/A"
     )
 
@@ -483,7 +510,33 @@ def render_video_detection():
         "Processing Time",
         f"{result['processing_time']:.2f}s"
     )
+    st.subheader("Aggregation Comparison")
 
+    aggregation_table = pd.DataFrame([
+        {
+            "Method": method.capitalize(),
+            "Prediction": values["label"],
+            "Score (%)": (
+                round(values["fake_score"] * 100, 2)
+                if values["fake_score"] is not None
+                else None
+            )
+        }
+        for method, values in
+        result["aggregation_results"].items()
+    ])
+
+    st.dataframe(
+        aggregation_table,
+        hide_index=True,
+        use_container_width=True
+    )
+
+    st.caption(
+        "Majority score represents the proportion of "
+        "flagged frames. Scores are not calibrated "
+        "probabilities of manipulation."
+)
     # Video information
     with st.expander("Video Information"):
 
@@ -583,6 +636,74 @@ def render_video_detection():
                 use_container_width=True
             )
 
+    st.divider()
+    st.subheader("Individual Frame Analysis")
+
+    for frame in valid_frames:
+
+        title = (
+            f"Frame {frame['frame_number']} | "
+            f"{frame['timestamp']:.2f}s | "
+            f"{frame['prediction']} | "
+            f"Fake score: {frame['fake_score']:.2%}"
+        )
+
+        with st.expander(title):
+
+            st.image(
+                frame["annotated_image"],
+                caption="Detected faces in video frame",
+                use_container_width=True
+            )
+
+            st.write(
+                "Frame prediction:",
+                frame["prediction"]
+            )
+
+            st.write(
+                "Detected faces:",
+                frame["face_count"]
+            )
+
+            for face in frame["faces"]:
+
+                left, right = st.columns([1, 3])
+
+                with left:
+
+                    st.image(
+                        face["face"],
+                        caption=f"Face {face['face_id']}",
+                        use_container_width=True
+                    )
+
+                with right:
+
+                    if face["label"].lower() == "fake":
+                        st.error(
+                            f"Prediction: {face['label']}"
+                        )
+                    else:
+                        st.success(
+                            f"Prediction: {face['label']}"
+                        )
+
+                    st.write(
+                        f"Model confidence: "
+                        f"{face['confidence']:.2%}"
+                    )
+
+                    for name, probability in (
+                        face["probabilities"].items()
+                    ):
+
+                        st.write(
+                            f"{name}: {probability:.2%}"
+                        )
+
+                        st.progress(float(probability))
+
     # -----------------------------------
     # Detailed frame results
     # -----------------------------------
@@ -594,6 +715,7 @@ def render_video_detection():
         frame_table = pd.DataFrame([
             {
                 "Frame": frame["frame_number"],
+                "Prediction": frame["prediction"],
                 "Time (s)": round(
                     frame["timestamp"], 2
                 ),

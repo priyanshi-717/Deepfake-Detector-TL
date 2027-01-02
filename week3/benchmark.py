@@ -310,7 +310,17 @@ def evaluate_benchmark():
                         "processing_time": result["processing_time"],
                         "correct": predicted_label == actual_label
                     })
+                    for method, aggregation_result in (
+                        result["aggregation_results"].items()
+                    ):
 
+                        record[f"{method}_prediction"] = (
+                            aggregation_result["label"]
+                        )
+
+                        record[f"{method}_score"] = (
+                            aggregation_result["fake_score"]
+                        )
                     score = result["fake_score"]
 
                     score_text = (
@@ -756,6 +766,256 @@ def visualize_examples(results):
 
     print("Success and failure examples saved.")
 
+def compare_aggregation_methods(results):
+
+    summaries = []
+
+    methods = [
+        "mean",
+        "majority",
+        "maximum"
+    ]
+
+    for model_name in MODEL_NAMES:
+
+        subset = results[
+            results["model"] == model_name
+        ]
+
+        for method in methods:
+
+            prediction_col = f"{method}_prediction"
+            score_col = f"{method}_score"
+
+            valid = subset[
+                subset[prediction_col].isin(
+                    ["Real", "Fake"]
+                )
+            ]
+
+            total = len(subset)
+
+            summary = {
+                "model": model_name,
+                "aggregation": method,
+                "coverage": len(valid) / total,
+                "inconclusive_or_failed": total - len(valid),
+                "overall_accuracy": (
+                    (valid["actual"] ==
+                     valid[prediction_col]).sum()
+                    / total
+                ),
+                "accuracy": np.nan,
+                "precision": np.nan,
+                "recall": np.nan,
+                "f1": np.nan,
+                "auc": np.nan,
+                "false_positive_rate": np.nan
+            }
+
+            if not valid.empty:
+
+                y_true = (
+                    valid["actual"] == "Fake"
+                ).astype(int)
+
+                y_pred = (
+                    valid[prediction_col] == "Fake"
+                ).astype(int)
+
+                y_scores = valid[score_col]
+
+                cm = confusion_matrix(
+                    y_true,
+                    y_pred,
+                    labels=[0, 1]
+                )
+
+                tn, fp, fn, tp = cm.ravel()
+
+                summary.update({
+                    "accuracy": accuracy_score(
+                        y_true, y_pred
+                    ),
+                    "precision": precision_score(
+                        y_true, y_pred,
+                        zero_division=0
+                    ),
+                    "recall": recall_score(
+                        y_true, y_pred,
+                        zero_division=0
+                    ),
+                    "f1": f1_score(
+                        y_true, y_pred,
+                        zero_division=0
+                    ),
+                    "false_positive_rate": (
+                        fp / (fp + tn)
+                        if fp + tn > 0
+                        else np.nan
+                    )
+                })
+
+                if y_true.nunique() == 2:
+
+                    summary["auc"] = roc_auc_score(
+                        y_true, y_scores
+                    )
+
+            summaries.append(summary)
+
+    comparison = pd.DataFrame(summaries)
+
+    comparison.to_csv(
+        RESULTS_DIR / "aggregation_comparison.csv",
+        index=False
+    )
+
+    print("\n----- AGGREGATION COMPARISON -----")
+
+    print(
+        comparison.round(4).to_string(index=False)
+    )
+
+    return comparison
+
+def visualize_aggregation(comparison):
+
+    metrics = [
+        "overall_accuracy",
+        "f1",
+        "false_positive_rate"
+    ]
+
+    titles = [
+        "Overall Accuracy",
+        "F1-score",
+        "False Positive Rate"
+    ]
+
+    fig, axes = plt.subplots(
+        1, 3, figsize=(18, 5)
+    )
+
+    for ax, metric, title in zip(
+        axes, metrics, titles
+    ):
+
+        pivot = comparison.pivot(
+            index="model",
+            columns="aggregation",
+            values=metric
+        )
+
+        pivot = pivot.reindex(
+            columns=["mean", "majority", "maximum"]
+        )
+
+        pivot.plot(
+            kind="bar",
+            ax=ax,
+            width=0.8
+        )
+
+        ax.set_title(title)
+        ax.set_ylim(0, 1.05)
+        ax.set_xlabel("")
+        ax.set_ylabel("Score")
+        ax.tick_params(axis="x", rotation=0)
+        ax.grid(axis="y", alpha=0.3)
+        ax.legend(title="Aggregation")
+
+    plt.suptitle(
+        "Comparison of Video Aggregation Strategies"
+    )
+
+    plt.tight_layout()
+
+    plt.savefig(
+        RESULTS_DIR / "aggregation_comparison.png",
+        dpi=200,
+        bbox_inches="tight"
+    )
+
+    plt.close()
+
+    print("Aggregation comparison graph saved.")
+
+def analyze_model_disagreements(results):
+
+    predictions = results.pivot(
+        index=["video", "actual"],
+        columns="model",
+        values="prediction"
+    ).reset_index()
+
+    scores = results.pivot(
+        index=["video", "actual"],
+        columns="model",
+        values="fake_score"
+    ).reset_index()
+
+    scores = scores.rename(columns={
+        name: f"{name}_score"
+        for name in MODEL_NAMES
+    })
+
+    comparison = predictions.merge(
+        scores,
+        on=["video", "actual"]
+    )
+
+    comparison["models_agree"] = (
+        comparison[MODEL_NAMES].nunique(axis=1)
+        == 1
+    )
+
+    disagreements = comparison[
+        ~comparison["models_agree"]
+    ]
+
+    all_wrong = comparison[
+        comparison[MODEL_NAMES].ne(
+            comparison["actual"],
+            axis=0
+        ).all(axis=1)
+    ]
+
+    all_correct = comparison[
+        comparison[MODEL_NAMES].eq(
+            comparison["actual"],
+            axis=0
+        ).all(axis=1)
+    ]
+
+    comparison.to_csv(
+        RESULTS_DIR / "prediction_comparison.csv",
+        index=False
+    )
+
+    disagreements.to_csv(
+        RESULTS_DIR / "model_disagreements.csv",
+        index=False
+    )
+
+    print("\n----- MODEL AGREEMENT ANALYSIS -----")
+
+    print("Total videos:", len(comparison))
+    print("All models correct:", len(all_correct))
+    print("All models wrong:", len(all_wrong))
+    print("Models disagree:", len(disagreements))
+
+    print("\n----- DISAGREEMENT EXAMPLES -----")
+
+    columns = ["video", "actual"] + MODEL_NAMES
+
+    print(
+        disagreements[columns]
+        .to_string(index=False)
+    )
+
+    return comparison
+
 # -----------------------------------
 # Main
 # -----------------------------------
@@ -768,6 +1028,12 @@ if __name__ == "__main__":
 
     comparison = generate_report(results)
 
-    visualize_results(results)
+    aggregation_comparison = (
+        compare_aggregation_methods(results)
+    )
 
-    visualize_examples(results)
+    visualize_aggregation(
+        aggregation_comparison
+    )
+
+    analyze_model_disagreements(results)

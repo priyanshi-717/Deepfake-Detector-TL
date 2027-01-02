@@ -344,6 +344,71 @@ def analyze_image(
             time.perf_counter() - start_time
     }
 
+def aggregate_video_scores(
+    fake_scores,
+    method="mean",
+    threshold=0.5
+):
+
+    supported_methods = [
+        "mean",
+        "majority",
+        "maximum"
+    ]
+
+    if method not in supported_methods:
+        raise ValueError(
+            f"Unknown aggregation method: {method}"
+        )
+
+    if len(fake_scores) == 0:
+        return {
+            "label": "Inconclusive",
+            "fake_score": None
+        }
+
+    scores = np.asarray(
+        fake_scores,
+        dtype=float
+    )
+
+    if method == "mean":
+
+        final_score = float(np.mean(scores))
+
+    elif method == "majority":
+
+        final_score = float(
+            np.mean(scores > threshold)
+        )
+
+    else:
+
+        final_score = float(np.max(scores))
+
+    # Majority voting uses a 50% vote threshold
+    decision_threshold = (
+        0.5 if method == "majority"
+        else threshold
+    )
+
+    if method == "majority" and final_score == 0.5:
+
+        label = "Inconclusive"
+
+    else:
+
+        label = (
+            "Fake"
+            if final_score > decision_threshold
+            else "Real"
+        )
+
+    return {
+        "label": label,
+        "fake_score": final_score
+    }
+
 def analyze_video(
     video_path,
     face_detector,
@@ -352,7 +417,8 @@ def analyze_video(
     num_frames=24,
     padding=0.2,
     threshold=0.5,
-    progress_callback=None
+    progress_callback=None,
+    aggregation="mean"
 ):
 
     start_time = time.perf_counter()
@@ -442,6 +508,7 @@ def analyze_video(
                         for score in fake_scores
                     )
 
+                
                 frame_results.append({
                     "frame_number": int(frame_number),
 
@@ -453,10 +520,23 @@ def analyze_video(
 
                     "fake_score": frame_fake_score,
 
+                    "prediction": (
+                        "No face detected"
+                        if frame_fake_score is None
+                        else (
+                            "Fake"
+                            if frame_fake_score > threshold
+                            else "Real"
+                        )
+                    ),
+
+                    "faces": faces,
+
                     "annotated_image": (
                         result["annotated_image"]
                     )
                 })
+
 
             if progress_callback is not None:
 
@@ -480,27 +560,37 @@ def analyze_video(
         if frame["fake_score"] > threshold
     ]
 
-    if valid_frames:
 
-        video_fake_score = float(np.mean([
-            frame["fake_score"]
-            for frame in valid_frames
-        ]))
+    frame_scores = [
+        frame["fake_score"]
+        for frame in valid_frames
+    ]
 
-        video_label = (
-            "Fake"
-            if video_fake_score > threshold
-            else "Real"
+    aggregation_results = {
+        method: aggregate_video_scores(
+            frame_scores,
+            method=method,
+            threshold=threshold
         )
+        for method in [
+            "mean",
+            "majority",
+            "maximum"
+        ]
+    }
 
-    else:
+    selected_result = aggregation_results[aggregation]
 
-        video_fake_score = None
-        video_label = "Inconclusive"
+    video_fake_score = selected_result["fake_score"]
+
+    video_label = selected_result["label"]
+
 
     return {
         "label": video_label,
         "fake_score": video_fake_score,
+        "aggregation": aggregation,
+        "aggregation_results": aggregation_results,
         "fps": fps,
         "duration": duration,
         "total_frames": total_frames,
@@ -541,10 +631,6 @@ def test_images(image_paths, processor, model):
             print(f"{label}: {probability * 100:.2f}%")
 
         print(f"Inference time: {result['inference_time']:.3f}s")
-
-
-
-
 
 if __name__ == "__main__":
 
