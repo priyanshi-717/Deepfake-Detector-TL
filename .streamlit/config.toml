@@ -1,0 +1,10 @@
+# Colours and fonts of the web app
+[theme]
+base = "light"
+primaryColor = "#1F4E79"
+backgroundColor = "#EEF2F4"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#14212B"
+borderColor = "#C3CED5"
+baseRadius = "4px"
+headingFont = "Archivo:https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&display=swap, sans-serif"

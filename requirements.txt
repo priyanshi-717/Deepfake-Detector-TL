@@ -1,0 +1,28 @@
+# Core computer vision
+opencv-python>=4.9
+numpy>=1.26
+mediapipe>=0.10.14
+
+# Deep learning (CPU build is fine for Week 1; Colab already has a GPU build)
+# The line below gives the small CPU build. Without it, Linux hosts download gigabytes of GPU files.
+# For training on an NVIDIA GPU, install the GPU build as the README explains.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch>=2.2
+torchvision>=0.17
+
+# Week 2: pre-trained model and web app
+transformers>=5.0
+huggingface_hub>=1.0
+pillow>=10.0
+streamlit>=1.50
+
+# Week 2: test examples (read Parquet files, count results)
+pyarrow>=15.0
+pandas>=2.0
+
+# Improved model: training and measuring
+scikit-learn>=1.4
+
+# Visualisation / notebooks
+matplotlib>=3.8
+ipykernel>=6.29

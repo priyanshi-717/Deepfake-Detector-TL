@@ -1,0 +1,20 @@
+{
+  "balanced": 0.9260148335182651,
+  "real": 0.8994485506288501,
+  "fake": 0.9525811164076801,
+  "auc": 0.9791891438760861,
+  "kinds": {
+    "inpainting": 0.969047619047619,
+    "face_swap": 0.8820638820638821,
+    "text_to_image": 0.9891540130151844,
+    "dff_real": 0.8725,
+    "fairface_real": 0.940552016985138,
+    "lfw_real": 0.894,
+    "openforensics_real": 0.9083503054989817,
+    "openforensics_fake": 0.9347368421052632,
+    "stylegan_real": 0.9812889812889813,
+    "stylegan_fake": 0.9879032258064516,
+    "webcam_real": 0.8
+  },
+  "left_out": []
+}
