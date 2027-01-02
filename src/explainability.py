@@ -30,6 +30,7 @@ from src.detector import (
     DetectionResult,
     FacePrediction,
     LoadedDetector,
+    classify_score,
 )
 from src.face_extractor import _to_contiguous_uint8_rgb, compute_laplacian_sharpness
 
@@ -62,6 +63,7 @@ class FaceExplanation:
     target_face: FacePrediction | None = None
     frame_index: int | None = None
     timestamp_sec: float | None = None
+    sampled_frame_previews: list[dict[str, Any]] = field(default_factory=list)
 
 
 def _resolve_transformer_layers(root: nn.Module) -> nn.ModuleList:
@@ -667,12 +669,89 @@ def explain_photo(
     )
 
 
+def _extract_video_gallery(
+    video_path: str | Path,
+    result: DetectionResult,
+    max_gallery_frames: int = 6,
+) -> list[dict[str, Any]]:
+    """Capture annotated sampled-frame thumbnails & face crops for UI inspection."""
+    timeline = result.frame_timeline
+    if not timeline:
+        return []
+
+    n_pick = max(1, min(int(max_gallery_frames), len(timeline)))
+    if len(timeline) <= n_pick:
+        picked_indices = set(range(len(timeline)))
+    else:
+        picked_indices = {round(i * (len(timeline) - 1) / (n_pick - 1)) for i in range(n_pick)}
+        peak_pos = max(range(len(timeline)), key=lambda i: float(timeline[i]["p_fake"]))
+        picked_indices.add(peak_pos)
+        if len(picked_indices) > n_pick:
+            # Drop one non-peak interior slot so total stays bounded at max_gallery_frames
+            for cand in sorted(picked_indices):
+                if cand not in (0, len(timeline) - 1, peak_pos):
+                    picked_indices.remove(cand)
+                    break
+
+    picked_rows = [timeline[i] for i in sorted(picked_indices)]
+    wanted_frames = {int(row["frame_index"]): row for row in picked_rows}
+    max_wanted = max(wanted_frames)
+
+    frames_rgb: dict[int, np.ndarray] = {}
+    cap = cv2.VideoCapture(str(video_path))
+    if not cap.isOpened():
+        return []
+    try:
+        idx = 0
+        while idx <= max_wanted:
+            ok, bgr = cap.read()
+            if not ok or bgr is None:
+                break
+            if idx in wanted_frames:
+                frames_rgb[idx] = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+            idx += 1
+    finally:
+        cap.release()
+
+    previews: list[dict[str, Any]] = []
+    for row in picked_rows:
+        f_idx = int(row["frame_index"])
+        frame_rgb = frames_rgb.get(f_idx)
+        if frame_rgb is None:
+            continue
+        f_preds = [fp for fp in result.face_predictions if fp.frame_index == f_idx]
+        if not f_preds:
+            continue
+        top_fp = max(f_preds, key=lambda fp: fp.p_fake)
+        annotated = annotate_faces(frame_rgb, f_preds)
+        h, w = annotated.shape[:2]
+        if w > 320:
+            new_h = max(1, int(round(h * (320.0 / w))))
+            annotated = cv2.resize(annotated, (320, new_h), interpolation=cv2.INTER_AREA)
+        crop = _crop_from_bbox(frame_rgb, top_fp.bbox)
+        p_fake_val = float(row["p_fake"])
+        verdict_val = str(row.get("verdict") or classify_score(p_fake_val, result.route)[0])
+        previews.append(
+            {
+                "frame_index": f_idx,
+                "timestamp_sec": row.get("timestamp_sec"),
+                "p_fake": p_fake_val,
+                "verdict": verdict_val,
+                "num_faces": int(row.get("num_faces", len(f_preds))),
+                "annotated_rgb": annotated,
+                "face_crop_rgb": crop,
+            }
+        )
+    return previews
+
+
 def explain_video(
     router: DeepfakeDetectorRouter,
     video_path: str | Path,
     result: DetectionResult,
     alpha: float = 0.58,
     explain_top_k: int | None = None,
+    max_gallery_frames: int = 6,
 ) -> FaceExplanation | None:
     """Explain the highest-suspicion frame & face crop from a ``predict_video`` result."""
     if not result.frame_timeline or not result.face_predictions:
@@ -691,7 +770,7 @@ def explain_video(
     if crop_rgb is None:
         return None
 
-    return _build_face_explanation(
+    exp = _build_face_explanation(
         router=router,
         annotated_rgb=annotated,
         crop_rgb=crop_rgb,
@@ -702,3 +781,7 @@ def explain_video(
         timestamp_sec=t_sec,
         explain_top_k=explain_top_k,
     )
+    exp.sampled_frame_previews = _extract_video_gallery(
+        video_path, result, max_gallery_frames=max_gallery_frames
+    )
+    return exp

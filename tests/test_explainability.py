@@ -170,6 +170,12 @@ def test_live_explain_video_lip_sync():
     assert exp.residual_rgb.shape == (224, 224, 3)
     assert len(exp.model_jury) == 1
     assert "Video consistency:" in exp.summary
+    assert len(exp.sampled_frame_previews) >= 2
+    assert all(
+        item["annotated_rgb"].ndim == 3 and item["face_crop_rgb"] is not None
+        for item in exp.sampled_frame_previews
+    )
+    assert any(item["frame_index"] == exp.frame_index for item in exp.sampled_frame_previews)
 
 
 def test_gradcam_supports_transformers_4x_and_5x_vit_layouts():

@@ -20,7 +20,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from PIL import Image
 
-from src.detector import DetectionResult
+from src.detector import DetectionResult, classify_score
 from src.explainability import FaceExplanation, ZONE_ORDER
 
 DARK_BG = "#0e1117"
@@ -406,6 +406,26 @@ def build_multiface_rows(result: DetectionResult) -> list[dict[str, Any]]:
         }
         for mk, mv in fp.model_scores.items():
             row[mk] = f"{mv:.1%}"
+        rows.append(row)
+    return rows
+
+
+def build_video_timeline_rows(result: DetectionResult) -> list[dict[str, Any]]:
+    """Build per-frame prediction rows for video inspection tables."""
+    rows: list[dict[str, Any]] = []
+    for item in result.frame_timeline:
+        t_sec = item.get("timestamp_sec")
+        p_fake_val = float(item["p_fake"])
+        verdict_val = str(item.get("verdict") or classify_score(p_fake_val, result.route)[0])
+        row: dict[str, Any] = {
+            "Frame": f"#{int(item['frame_index'])}",
+            "Time (s)": round(float(t_sec), 2) if t_sec is not None else "-",
+            "Faces": int(item.get("num_faces", 1)),
+            "Verdict": verdict_val,
+            "Fake Score": f"{p_fake_val:.1%}",
+        }
+        for mk, mv in item.get("model_scores", {}).items():
+            row[mk] = f"{float(mv):.1%}"
         rows.append(row)
     return rows
 

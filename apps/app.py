@@ -47,6 +47,7 @@ from src.ui_shared import (  # noqa: E402
     WIZARD_STEPS,
     build_multiface_rows,
     build_sample_catalog as _shared_build_sample_catalog,
+    build_video_timeline_rows,
     create_jury_figure,
     create_timeline_figure,
     create_zones_figure,
@@ -189,6 +190,7 @@ def _render_result_tabs(
     result: DetectionResult,
     exp: FaceExplanation,
     staged_video_path: Path | None = None,
+    staged_video_bytes: bytes | None = None,
 ) -> None:
     """Render tabbed forensic workspace with concise captions + expandable guides."""
     tab_visual, tab_jury = st.tabs(["🔍 Visual Face Inspection", "📊 AI Jury & Details"])
@@ -208,6 +210,31 @@ def _render_result_tabs(
                 st.caption(tldr)
                 with st.expander("How to read this", expanded=False):
                     st.markdown(full_guide)
+
+        if result.modality == "video" and exp.sampled_frame_previews:
+            st.markdown("#### Sampled Extracted Frames & Detected Faces")
+            cols = st.columns(len(exp.sampled_frame_previews))
+            for col, preview in zip(cols, exp.sampled_frame_previews):
+                t_val = preview.get("timestamp_sec")
+                t_label = f"{float(t_val):.2f}s" if t_val is not None else "-"
+                with col:
+                    st.image(preview["annotated_rgb"], **_stretch_kwarg(st.image))
+                    if preview.get("face_crop_rgb") is not None:
+                        st.image(preview["face_crop_rgb"], **_stretch_kwarg(st.image))
+                    st.caption(
+                        f"Frame #{preview['frame_index']} ({t_label}) · "
+                        f"{preview['p_fake']:.1%} ({preview['verdict'].split()[0]})"
+                    )
+
+        if result.modality == "video":
+            video_src = (
+                str(staged_video_path)
+                if staged_video_path is not None and staged_video_path.is_file()
+                else staged_video_bytes
+            )
+            if video_src is not None:
+                with st.expander("Watch Analyzed Video Clip", expanded=False):
+                    st.video(video_src)
 
     with tab_jury:
         c4, c5 = st.columns(2)
@@ -238,9 +265,8 @@ def _render_result_tabs(
             with st.expander("How to read this", expanded=False):
                 st.markdown(COLUMN_GUIDES["timeline"][1])
 
-            if staged_video_path is not None and staged_video_path.is_file():
-                with st.expander("Watch Analyzed Video Clip", expanded=False):
-                    st.video(str(staged_video_path))
+            st.markdown("#### Frame-by-Frame Predictions")
+            st.dataframe(build_video_timeline_rows(result), **_stretch_kwarg(st.dataframe), hide_index=True)
 
         if len(result.face_predictions) > 1 and result.modality == "photo":
             rows = build_multiface_rows(result)
@@ -644,7 +670,12 @@ def _render_screen_5_verdict(
         st.warning("No human face was detected in this file, so facial heatmaps and Jury Vote charts could not run.")
         return
 
-    _render_result_tabs(result, exp, staged_video_path=staged.get("sample_path"))
+    _render_result_tabs(
+        result,
+        exp,
+        staged_video_path=staged.get("sample_path"),
+        staged_video_bytes=staged.get("video_bytes"),
+    )
 
 
 def run_app(router: DeepfakeDetectorRouter | None = None) -> None:

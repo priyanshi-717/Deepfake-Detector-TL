@@ -119,6 +119,8 @@ def test_column_guides_thumbnail_and_dark_chart_builders():
     )
     rows = build_multiface_rows(res_multi)
     assert len(rows) == 2 and rows[0]["Face"] == "F1" and rows[1]["Face"] == "F2"
+    v_rows = web_app.build_video_timeline_rows(res)
+    assert len(v_rows) == 2 and v_rows[0]["Frame"] == "#0" and v_rows[1]["Frame"] == "#16"
 
 
 def test_wizard_screen_isolation_and_navigation():
@@ -210,6 +212,9 @@ def test_e2e_wizard_video_flow():
     guides = [md.value for md in at.markdown if "**How to read this:**" in md.value]
     assert len(guides) == 6
     assert any("Video Suspicion Over Time" in md.value for md in at.markdown)
+    assert any("Sampled Extracted Frames & Detected Faces" in md.value for md in at.markdown)
+    assert any("Frame-by-Frame Predictions" in md.value for md in at.markdown)
+    assert len(at.dataframe) == 1
 
 
 def test_exif_transpose_and_stretch_kwarg_helpers():
