@@ -70,3 +70,12 @@ Reference: always-real = 55%, always-fake = 45%, random ≈ 50%
 - Verified: two identical evaluation runs gave identical results (model loads deterministically).
 
 - Published: https://huggingface.co/drishyabhandula/deepfake-detector-vit-v1
+
+## Deployment (Streamlit Community Cloud)
+- Live app: <your app link>
+- Fixes needed on the Linux server:
+  - face detector model (.tflite) not in repo → auto-download in face_crop.py
+  - OpenCV: libGL.so.1 missing → packages.txt: libgl1, libglib2.0-0
+  - MediaPipe: shared library failed to load → packages.txt: libegl1, libgles2
+  - extract_frames.py ran its test code on import → moved under if __name__ == "__main__"
+  - Streamlit didn't pick up packages.txt until the app was rebooted
