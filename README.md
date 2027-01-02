@@ -4,7 +4,7 @@ A web app that takes an image or a short video, finds every face, and estimates 
 face is **real or AI-manipulated**, with a confidence score and an "uncertain" warning for
 borderline cases. It runs on **a Vision Transformer I fine-tuned myself**.
 
-- **Live app:** YOUR_APP_LINK
+- **Live app:** https://drishya-deepfake-detector.streamlit.app/
 - **My model on Hugging Face:** [drishyabhandula/deepfake-detector-vit-v1](https://huggingface.co/drishyabhandula/deepfake-detector-vit-v1)
 
 ![App screenshot](docs/app_screenshot.png)
