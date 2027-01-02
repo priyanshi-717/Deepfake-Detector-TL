@@ -1,0 +1,67 @@
+group,file,truth,face,prediction,real,fake
+openforensics,fake_0_0.jpg,fake,0,fake,0.069,0.931
+openforensics,fake_0_0.jpg,fake,1,fake,0.031,0.969
+openforensics,fake_0_1.jpg,fake,0,fake,0.109,0.891
+openforensics,fake_0_2.jpg,fake,0,fake,0.039,0.961
+openforensics,fake_0_3.jpg,fake,0,not sure,0.742,0.258
+openforensics,fake_0_4.jpg,fake,0,fake,0.066,0.934
+openforensics,fake_0_5.jpg,fake,0,fake,0.030,0.970
+openforensics,fake_0_6.jpg,fake,0,fake,0.112,0.888
+openforensics,fake_0_6.jpg,fake,1,fake,0.047,0.953
+openforensics,fake_0_7.jpg,fake,0,fake,0.033,0.967
+openforensics,fake_0_8.jpg,fake,0,fake,0.072,0.928
+openforensics,fake_0_9.jpg,fake,0,fake,0.026,0.974
+openforensics,real_380_0.jpg,real,0,not sure,0.636,0.364
+openforensics,real_380_1.jpg,real,0,not sure,0.657,0.343
+openforensics,real_380_1.jpg,real,1,real,0.962,0.038
+openforensics,real_380_2.jpg,real,0,fake,0.040,0.960
+openforensics,real_380_3.jpg,real,0,not sure,0.773,0.227
+openforensics,real_380_4.jpg,real,0,real,0.935,0.065
+openforensics,real_380_5.jpg,real,0,real,0.854,0.146
+openforensics,real_380_6.jpg,real,0,real,0.842,0.158
+openforensics,real_380_7.jpg,real,0,real,0.909,0.091
+openforensics,real_380_8.jpg,real,0,real,0.921,0.079
+openforensics,real_380_8.jpg,real,1,real,0.949,0.051
+openforensics,real_380_9.jpg,real,0,real,0.957,0.043
+openforensics,real_380_9.jpg,real,1,real,0.950,0.050
+stylegan,fake_1.jpg,fake,0,fake,0.121,0.879
+stylegan,fake_11.jpg,fake,0,fake,0.070,0.930
+stylegan,fake_13.jpg,fake,0,fake,0.066,0.934
+stylegan,fake_15.jpg,fake,0,fake,0.057,0.943
+stylegan,fake_17.jpg,fake,0,fake,0.041,0.959
+stylegan,fake_19.jpg,fake,0,fake,0.043,0.957
+stylegan,fake_3.jpg,fake,0,fake,0.047,0.953
+stylegan,fake_5.jpg,fake,0,fake,0.052,0.948
+stylegan,fake_7.jpg,fake,0,fake,0.059,0.941
+stylegan,fake_9.jpg,fake,0,fake,0.048,0.952
+stylegan,real_0.jpg,real,0,real,0.973,0.027
+stylegan,real_10.jpg,real,0,real,0.977,0.023
+stylegan,real_12.jpg,real,0,not sure,0.670,0.330
+stylegan,real_14.jpg,real,0,real,0.969,0.031
+stylegan,real_16.jpg,real,0,real,0.942,0.058
+stylegan,real_18.jpg,real,0,real,0.988,0.012
+stylegan,real_2.jpg,real,0,real,0.941,0.059
+stylegan,real_4.jpg,real,0,real,0.983,0.017
+stylegan,real_6.jpg,real,0,real,0.976,0.024
+stylegan,real_8.jpg,real,0,real,0.976,0.024
+video,face-demographics-walking_00000.jpg,real,,no face,,
+video,face-demographics-walking_00120.jpg,real,,no face,,
+video,face-demographics-walking_00240.jpg,real,,no face,,
+video,face-demographics-walking_00360.jpg,real,,no face,,
+video,face-demographics-walking_00480.jpg,real,,no face,,
+video,face-demographics-walking_00600.jpg,real,,no face,,
+video,face-demographics-walking_00720.jpg,real,,no face,,
+video,head-pose-face-detection-female_00000.jpg,real,0,real,0.904,0.096
+video,head-pose-face-detection-female_00120.jpg,real,0,real,0.834,0.166
+video,head-pose-face-detection-female_00240.jpg,real,0,real,0.861,0.139
+video,head-pose-face-detection-female_00360.jpg,real,0,real,0.880,0.120
+video,head-pose-face-detection-female_00480.jpg,real,0,real,0.814,0.186
+video,head-pose-face-detection-female_00600.jpg,real,0,real,0.897,0.103
+video,head-pose-face-detection-female_00720.jpg,real,0,not sure,0.732,0.268
+video,head-pose-face-detection-female_00840.jpg,real,0,real,0.959,0.041
+video,head-pose-face-detection-female_00960.jpg,real,0,real,0.924,0.076
+video,head-pose-face-detection-female_01080.jpg,real,0,real,0.893,0.107
+video,head-pose-face-detection-female_01200.jpg,real,0,not sure,0.333,0.667
+video,head-pose-face-detection-female_01320.jpg,real,0,real,0.933,0.067
+video,head-pose-face-detection-female_01440.jpg,real,0,real,0.949,0.051
+video,head-pose-face-detection-female_01560.jpg,real,0,not sure,0.786,0.214

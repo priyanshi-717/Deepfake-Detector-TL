@@ -1,0 +1,120 @@
+{
+  "full": {
+    "test": {
+      "balanced": 0.9260148335182651,
+      "real": 0.8994485506288501,
+      "fake": 0.9525811164076801,
+      "auc": 0.9791891438760861,
+      "kinds": {
+        "inpainting": 0.969047619047619,
+        "face_swap": 0.8820638820638821,
+        "text_to_image": 0.9891540130151844,
+        "dff_real": 0.8725,
+        "fairface_real": 0.940552016985138,
+        "lfw_real": 0.894,
+        "openforensics_real": 0.9083503054989817,
+        "openforensics_fake": 0.9347368421052632,
+        "stylegan_real": 0.9812889812889813,
+        "stylegan_fake": 0.9879032258064516,
+        "webcam_real": 0.8
+      }
+    },
+    "test_small": {
+      "balanced": 0.7158591464747688,
+      "real": 0.9293182788938733,
+      "fake": 0.5024000140556641,
+      "auc": 0.8561434871896465,
+      "kinds": {
+        "inpainting": 0.569047619047619,
+        "face_swap": 0.5036855036855037,
+        "text_to_image": 0.561822125813449,
+        "dff_real": 0.8775,
+        "fairface_real": 0.9511677282377919,
+        "lfw_real": 0.9512,
+        "openforensics_real": 0.9348268839103869,
+        "openforensics_fake": 0.4863157894736842,
+        "stylegan_real": 0.9501039501039501,
+        "stylegan_fake": 0.3911290322580645,
+        "webcam_real": 0.9111111111111111
+      }
+    },
+    "band": [
+      0.06,
+      0.94
+    ],
+    "test_with_band": {
+      "answered": 0.40403740537331156,
+      "right_when_answered": 0.991182953710507
+    },
+    "test_small_with_band": {
+      "answered": 0.2570877245064569,
+      "right_when_answered": 0.9376443418013857
+    },
+    "corridor": {
+      "faces": 30,
+      "real": 17,
+      "sure_real": 1,
+      "not_sure": 27,
+      "sure_fake": 2
+    }
+  },
+  "final": {
+    "test": {
+      "balanced": 0.9280095170097615,
+      "real": 0.9058294692300498,
+      "fake": 0.9501895647894731,
+      "auc": 0.9783429924785005,
+      "kinds": {
+        "inpainting": 0.9619047619047619,
+        "face_swap": 0.8894348894348895,
+        "text_to_image": 0.9891540130151844,
+        "dff_real": 0.8525,
+        "fairface_real": 0.9426751592356688,
+        "lfw_real": 0.8916,
+        "openforensics_real": 0.8981670061099797,
+        "openforensics_fake": 0.9326315789473684,
+        "stylegan_real": 0.9833679833679834,
+        "stylegan_fake": 0.9778225806451613,
+        "webcam_real": 0.8666666666666667
+      }
+    },
+    "test_small": {
+      "balanced": 0.8045336383825963,
+      "real": 0.8399535228439706,
+      "fake": 0.769113753921222,
+      "auc": 0.8939657478467846,
+      "kinds": {
+        "inpainting": 0.7976190476190477,
+        "face_swap": 0.6904176904176904,
+        "text_to_image": 0.9154013015184381,
+        "dff_real": 0.7525,
+        "fairface_real": 0.8959660297239915,
+        "lfw_real": 0.8664,
+        "openforensics_real": 0.8655804480651731,
+        "openforensics_fake": 0.728421052631579,
+        "stylegan_real": 0.8814968814968815,
+        "stylegan_fake": 0.7137096774193549,
+        "webcam_real": 0.7777777777777778
+      }
+    },
+    "band": [
+      0.19,
+      0.81
+    ],
+    "test_with_band": {
+      "answered": 0.8624016624610361,
+      "right_when_answered": 0.9621342512908778
+    },
+    "test_small_with_band": {
+      "answered": 0.5811191925189253,
+      "right_when_answered": 0.9172413793103448
+    },
+    "corridor": {
+      "faces": 30,
+      "real": 19,
+      "sure_real": 11,
+      "not_sure": 13,
+      "sure_fake": 6
+    }
+  }
+}
