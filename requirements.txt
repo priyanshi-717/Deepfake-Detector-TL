@@ -1,0 +1,8 @@
+opencv-python
+numpy
+torch
+torchvision
+mediapipe
+transformers>=5.4.0
+pillow
+streamlit

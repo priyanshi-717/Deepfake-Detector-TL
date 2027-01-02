@@ -1,36 +1,36 @@
-
-# Python
+# Python cache
 __pycache__/
 *.py[cod]
-*.pyo
+*$py.class
 
 # Virtual environments
 venv/
-env/
 .venv/
-
-# Jupyter
-.ipynb_checkpoints/
-
-# Model files
-*.h5
-*.keras
-*.pth
-*.pt
-*.onnx
-
-# Datasets
-data/
-dataset/
-*.zip
-
-# Environment variables
-.env
+env/
 
 # IDE
 .vscode/
 .idea/
 
-# OS
+# Environment variables
+.env
+.env.*
+
+# Generated outputs
+outputs/
+
+# Temporary files
+tempCodeRunnerFile.py
 .DS_Store
 Thumbs.db
+desktop.ini
+
+# Model weights and checkpoints
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+
+# Local test files
+samples/test_models/
+samples/outputs/
